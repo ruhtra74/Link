@@ -67,7 +67,7 @@ Expo Router (navigation), TanStack Query (données à l'écran), `StyleSheet` av
 | 2.2 ✅ | Premier lancement et connexion | Création de l'entreprise et du compte boss, connexion, changement de mot de passe, premier exercice guidé |
 | 2.3 ✅ | Catalogue (Activités) | Produits, services, catégories, prix d'achat, favoris, archivage ; modes de paiement ; clients |
 | 2.4 ✅ | Saisie : « + Vente » et « + Service » | Favoris, recherche, panier mixte, prix négociable, ajustement du total, client, mode de paiement, note |
-| 2.5 | Historique et corrections | Liste filtrable, détail, correction avec motif, annulation |
+| 2.5 ✅ | Historique et corrections | Liste filtrable, détail, correction avec motif, annulation |
 | 2.6 | Mode rafale | Modèles mixtes, gros bouton, compteur, « annuler la dernière vente », client facultatif |
 | 2.7 | Stock et alertes | Activation, entrées, pertes, comptages, mouvements, valeur du stock ; écran des alertes (cloche), « Réapprovisionner » |
 | 2.8 | Dépenses et exercices | Dépenses (Activités) ; exercices dans Paramètres (en cours, « Clôturer et ouvrir », historique) |
