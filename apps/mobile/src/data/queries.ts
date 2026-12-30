@@ -2,7 +2,7 @@
  * Lectures partagées entre les écrans (TanStack Query). Les clés sont centralisées ici pour
  * pouvoir mettre à jour ou invalider les données après une action.
  */
-import { getCompany, getDeviceOwner, getOpenFiscalYear } from '@link/core';
+import { getCompany, getDeviceOwner, getOpenFiscalYear, listFiscalYears } from '@link/core';
 import { useQuery } from '@tanstack/react-query';
 
 import { useCore } from '../providers/CoreProvider';
@@ -32,4 +32,11 @@ export function useOpenFiscalYear() {
   const ctx = useCore();
   const { actor } = useSignedIn();
   return useQuery({ queryKey: queryKeys.openFiscalYear, queryFn: () => getOpenFiscalYear(ctx.db, actor.companyId) });
+}
+
+/** Tous les exercices, le plus récent d'abord. */
+export function useFiscalYears() {
+  const ctx = useCore();
+  const { actor } = useSignedIn();
+  return useQuery({ queryKey: queryKeys.fiscalYears, queryFn: () => listFiscalYears(ctx, actor) });
 }

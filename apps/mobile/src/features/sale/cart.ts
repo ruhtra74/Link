@@ -3,7 +3,7 @@
  * négociés, total encaissé ajusté. Logique pure (testée), utilisée avec `useReducer`.
  * Les montants définitifs sont recalculés par le cœur métier à l'enregistrement.
  */
-import type { Item, SaleInput } from '@link/core';
+import type { Item, Sale, SaleCorrectionInput, SaleInput } from '@link/core';
 
 export interface CartLine {
   itemId: string;
@@ -92,4 +92,52 @@ export function toSaleInput(cart: Cart, extra: { customerId: string | null; paym
     paymentMethodId: extra.paymentMethodId,
     note: extra.note.trim() || null,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Correction d'une vente existante
+// ---------------------------------------------------------------------------
+
+/** Panier pré-rempli avec une vente enregistrée (informations figées des articles). */
+export function cartFromSale(sale: Pick<Sale, 'lines' | 'adjustment' | 'totalAmount'>): Cart {
+  return {
+    lines: sale.lines.map((l) => ({ itemId: l.itemId, name: l.itemName, type: l.itemType, referencePrice: l.referencePrice, quantity: l.quantity, unitPrice: l.unitPrice })),
+    totalOverride: sale.adjustment !== 0 ? sale.totalAmount : null,
+  };
+}
+
+const lineKey = (l: { itemId: string; quantity: number; unitPrice: number }) => `${l.itemId}:${l.quantity}:${l.unitPrice}`;
+
+export interface CorrectionDraft {
+  /** Champs à transmettre à `correctSale` : seulement ceux qui ont changé. */
+  input: SaleCorrectionInput;
+  /** Articles ou montants modifiés : le motif est alors obligatoire. */
+  financial: boolean;
+  /** Au moins un changement. */
+  changed: boolean;
+}
+
+/** Compare le panier corrigé à la vente d'origine. L'ordre des lignes n'est pas une modification. */
+export function toCorrectionInput(
+  sale: Pick<Sale, 'lines' | 'totalAmount' | 'customerId' | 'paymentMethodId' | 'note'>,
+  cart: Cart,
+  extra: { customerId: string | null; paymentMethodId: string | null; note: string },
+): CorrectionDraft {
+  const input: SaleCorrectionInput = {};
+  const { linesTotal, total } = cartTotals(cart);
+  const before = sale.lines.map(lineKey).sort().join('|');
+  const after = cart.lines.map((l) => lineKey(l)).sort().join('|');
+  if (before !== after) {
+    input.lines = cart.lines.map((l) => ({ itemId: l.itemId, quantity: l.quantity, unitPrice: l.unitPrice }));
+    // Sans total transmis, le cœur remet l'ajustement global à zéro.
+    if (cart.totalOverride != null && cart.totalOverride !== linesTotal) input.totalAmount = cart.totalOverride;
+  } else if (total !== sale.totalAmount) {
+    input.totalAmount = total;
+  }
+  if (extra.customerId !== sale.customerId) input.customerId = extra.customerId;
+  if (extra.paymentMethodId !== sale.paymentMethodId) input.paymentMethodId = extra.paymentMethodId;
+  const note = extra.note.trim() || null;
+  if (note !== (sale.note ?? null)) input.note = note;
+  const financial = input.lines !== undefined || input.totalAmount !== undefined;
+  return { input, financial, changed: Object.keys(input).length > 0 };
 }

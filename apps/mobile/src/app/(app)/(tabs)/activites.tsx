@@ -1,6 +1,6 @@
 /**
  * Activités — raccourcis de gestion (maquette « Gestion & Services »).
- * Catalogue, clients et modes de paiement : étape 2.3. Ventes, rafale, dépenses : étapes 2.5 à 2.8 ;
+ * Catalogue, clients et modes de paiement : étape 2.3 ; historique des ventes : 2.5. Rafale, dépenses : étapes 2.6 à 2.8 ;
  * Employés en phase 3.
  */
 import { router } from 'expo-router';
@@ -62,7 +62,7 @@ function Activites() {
         <HubCard icon="inventory-2" title={a.products} description={a.productsDetail} onPress={() => router.push('/articles/produits')} />
         <HubCard icon="category" title={a.categories} description={a.categoriesDetail} onPress={() => router.push('/categories')} />
         <HubCard icon="home-repair-service" title={a.services} description={a.servicesDetail} onPress={() => router.push('/articles/services')} />
-        <HubCard icon="history" title={a.sales} description={a.salesDetail} onPress={showComingSoon} />
+        <HubCard icon="history" title={a.sales} description={a.salesDetail} onPress={() => router.push('/ventes')} />
         <HubCard icon="bolt" title={a.burstTemplates} description={a.burstTemplatesDetail} onPress={showComingSoon} />
         <HubCard icon="payments" title={a.expenses} description={a.expensesDetail} onPress={showComingSoon} />
         <HubCard icon="people-outline" title={a.customers} description={a.customersDetail} onPress={() => router.push('/clients')} />
