@@ -183,6 +183,28 @@ function SkeletonPart({ block }: { block: SkeletonBlock }) {
   }
 }
 
+/** Squelette d'une liste dans une carte (rangées avec pastille, deux lignes, montant). */
+export function ListSkeleton({ rows = 4 }: { rows?: number }) {
+  return (
+    <SkeletonPulse>
+      <SkeletonCard>
+        <View style={{ gap: SPACE.md }} accessible accessibilityRole="progressbar" accessibilityLabel={texts.common.loading}>
+          {Array.from({ length: rows }, (_, k) => (
+            <View key={k} style={styles.row}>
+              <Skeleton width={40} height={40} radius={20} />
+              <View style={{ flex: 1, gap: SPACE.xs }}>
+                <Skeleton width="55%" height={14} />
+                <Skeleton width="35%" height={12} />
+              </View>
+              <Skeleton width={64} height={14} />
+            </View>
+          ))}
+        </View>
+      </SkeletonCard>
+    </SkeletonPulse>
+  );
+}
+
 /* ---------- Attente plein écran ---------- */
 
 /** Attente plein écran. L'indicateur n'apparaît qu'après `delayMs` (pas de clignotement). */

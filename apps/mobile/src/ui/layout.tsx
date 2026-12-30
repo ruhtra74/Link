@@ -5,7 +5,7 @@
  * d'action, un chevron et un retour au toucher ; un élément d'information est neutre.
  */
 import type { ReactNode } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { texts } from '../i18n';
@@ -14,8 +14,12 @@ import { RADIUS, SPACE, TOUCH_MIN } from '../theme/tokens';
 import type { StatusTone } from '../theme/types';
 import { AppText } from './AppText';
 import { Card } from './Card';
-import { Badge, CountBadge } from './controls';
+import { Badge, CountBadge, Toggle } from './controls';
+import { showDialog } from './dialog';
 import { Icon, type IconName } from './Icon';
+import { IconBubble, type BubbleTone } from './IconBubble';
+
+export { IconBubble, type BubbleTone };
 
 /** Écran : fond du thème, marges de 16 px, défilement (par défaut). */
 export function Screen({ children, scroll = true, padded = true, topInset = false }: { children: ReactNode; scroll?: boolean; padded?: boolean; topInset?: boolean }) {
@@ -80,29 +84,6 @@ export function SectionHeader({
           <Icon name="chevron-right" size={18} color="actionInk" />
         </Pressable>
       ) : null}
-    </View>
-  );
-}
-
-export type BubbleTone = 'action' | 'neutral' | StatusTone;
-
-/**
- * Pastille ronde contenant une icône.
- * `action` : uniquement dans un élément cliquable ; `neutral` : décoratif ; statuts : alertes.
- */
-export function IconBubble({ name, tone = 'neutral', size = 44 }: { name: IconName; tone?: BubbleTone; size?: number }) {
-  const c = useColors();
-  const palette = {
-    action: [c.actionContainer, c.onActionContainer],
-    neutral: [c.surfaceHigh, c.onSurfaceVariant],
-    danger: [c.dangerContainer, c.onDangerContainer],
-    warning: [c.warningContainer, c.onWarningContainer],
-    success: [c.successContainer, c.onSuccessContainer],
-    info: [c.infoContainer, c.onInfoContainer],
-  }[tone];
-  return (
-    <View style={[styles.bubble, { width: size, height: size, borderRadius: size / 2, backgroundColor: palette[0] }]}>
-      <Icon name={name} size={size * 0.5} rawColor={palette[1]} />
     </View>
   );
 }
@@ -195,9 +176,27 @@ export function HubCard({
   );
 }
 
+/** Réglage oui/non : titre, explication, interrupteur. */
+export function SwitchRow({ title, detail, value, onChange, disabled, badge }: { title: string; detail?: string; value: boolean; onChange?: (v: boolean) => void; disabled?: boolean; badge?: ReactNode }) {
+  return (
+    <View style={[styles.row, { gap: SPACE.sm, paddingVertical: SPACE.xs }]}>
+      <View style={{ flex: 1, gap: 4 }}>
+        <AppText variant="titleMd">{title}</AppText>
+        {detail ? (
+          <AppText variant="bodySm" color="onSurfaceVariant">
+            {detail}
+          </AppText>
+        ) : null}
+        {badge}
+      </View>
+      <Toggle value={value} onValueChange={onChange} disabled={disabled} label={title} />
+    </View>
+  );
+}
+
 /** Message affiché par les éléments prévus pour une prochaine version. */
 export function showComingSoon() {
-  Alert.alert(texts.common.comingSoon, texts.common.comingSoonDetail);
+  showDialog({ title: texts.common.comingSoon, message: texts.common.comingSoonDetail, icon: 'schedule', tone: 'neutral' });
 }
 
 /** Message d'état vide (liste sans élément). */

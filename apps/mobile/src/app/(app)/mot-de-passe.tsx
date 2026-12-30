@@ -1,9 +1,9 @@
 /** Paramètres › Sécurité › Mot de passe. */
 import { router } from 'expo-router';
-import { Alert } from 'react-native';
 
 import { ChangePasswordPage } from '../../features/account/ChangePasswordPage';
 import { texts } from '../../i18n';
+import { showToast } from '../../ui/dialog';
 
 export default function MotDePasse() {
   return (
@@ -11,7 +11,7 @@ export default function MotDePasse() {
       onBack={() => router.back()}
       onDone={() => {
         router.back();
-        Alert.alert(texts.password.done);
+        showToast(texts.password.done);
       }}
     />
   );

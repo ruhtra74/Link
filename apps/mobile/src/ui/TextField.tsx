@@ -13,13 +13,15 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   helper?: string;
   /** Champ de mot de passe : texte masqué, avec un bouton pour l'afficher. */
   password?: boolean;
+  /** Unité affichée à droite dans le champ (« FCFA », « min »). */
+  suffix?: string;
 }
 
 /**
  * Champ de saisie : contour bien visible (≥ 3:1), qui passe à la couleur d'action au focus
  * (épaissi), et au rouge avec une icône en cas d'erreur.
  */
-export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function TextField({ label, error, helper, password, onFocus, onBlur, onChangeText, ...input }, ref) {
+export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function TextField({ label, error, helper, password, suffix, onFocus, onBlur, onChangeText, ...input }, ref) {
   const c = useColors();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
@@ -56,7 +58,7 @@ export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function 
             styles.input,
             TYPOGRAPHY.bodyLg,
             { color: c.onSurface, backgroundColor: c.field, borderColor, borderWidth: focused || error ? 2 : 1 },
-            password && { paddingRight: 52 },
+            (password || suffix) && { paddingRight: 64 },
             input.multiline && styles.multiline,
           ]}
         />
@@ -70,6 +72,12 @@ export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function 
           >
             <Icon name={revealed ? 'visibility-off' : 'visibility'} color="onSurfaceVariant" />
           </Pressable>
+        ) : suffix ? (
+          <View style={styles.reveal} pointerEvents="none">
+            <AppText variant="labelLg" color="onSurfaceVariant">
+              {suffix}
+            </AppText>
+          </View>
         ) : null}
       </View>
       {error ? (
@@ -92,6 +100,6 @@ const styles = StyleSheet.create({
   wrapper: { gap: SPACE['2xs'] },
   input: { minHeight: 48, borderRadius: RADIUS.input, paddingHorizontal: SPACE.md, paddingVertical: SPACE.sm },
   multiline: { minHeight: 96, textAlignVertical: 'top' },
-  reveal: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 48, alignItems: 'center', justifyContent: 'center' },
+  reveal: { position: 'absolute', right: 0, top: 0, bottom: 0, minWidth: 48, paddingHorizontal: SPACE.sm, alignItems: 'center', justifyContent: 'center' },
   message: { flexDirection: 'row', alignItems: 'center', gap: SPACE['2xs'] },
 });

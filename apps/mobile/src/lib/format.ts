@@ -65,3 +65,13 @@ export function formatRelative(iso: string, nowMs: number): string {
 export function initials(firstName: string, lastName = ''): string {
   return `${firstName.trim().charAt(0)}${lastName.trim().charAt(0)}`.toUpperCase() || '?';
 }
+
+/**
+ * Saisie d'un montant ou d'une quantité entière : garde les chiffres seulement.
+ * « 12 500 » → 12500 ; « » → null. Plafonné à 1 milliard (même limite que le cœur métier).
+ */
+export function parseAmount(text: string): number | null {
+  const digits = text.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  if (!digits) return null;
+  return Math.min(Number(digits.slice(0, 10)), 1_000_000_000);
+}

@@ -3,13 +3,13 @@
  * Avec un mot de passe provisoire, l'accès reste bloqué tant qu'il n'est pas remplacé.
  */
 import { Redirect, Stack } from 'expo-router';
-import { Alert } from 'react-native';
 
 import { ChangePasswordPage } from '../../features/account/ChangePasswordPage';
 import { texts } from '../../i18n';
 import { useSession } from '../../providers/SessionProvider';
 import { useColors } from '../../theme/ThemeProvider';
 import { Button } from '../../ui/Button';
+import { showToast } from '../../ui/dialog';
 
 export default function SignedInLayout() {
   const { session, signOut } = useSession();
@@ -19,7 +19,7 @@ export default function SignedInLayout() {
     return (
       <ChangePasswordPage
         forced
-        onDone={() => Alert.alert(texts.password.done)}
+        onDone={() => showToast(texts.password.done)}
         extra={<Button label={texts.session.signOut} variant="text" icon="logout" onPress={signOut} style={{ alignSelf: 'center' }} />}
       />
     );

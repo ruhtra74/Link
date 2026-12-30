@@ -74,7 +74,7 @@ export {
   type ServiceInput,
 } from './catalog/items';
 export { createPaymentMethod, listPaymentMethods, updatePaymentMethod } from './catalog/payment-methods';
-export { createCustomer, searchCustomers, updateCustomer } from './catalog/customers';
+export { createCustomer, getCustomer, searchCustomers, updateCustomer } from './catalog/customers';
 export { MAX_AMOUNT } from './shared/validation';
 
 // Ventes

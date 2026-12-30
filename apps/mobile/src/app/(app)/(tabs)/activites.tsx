@@ -1,7 +1,9 @@
 /**
  * Activités — raccourcis de gestion (maquette « Gestion & Services »).
- * Les écrans derrière chaque raccourci arrivent aux étapes 2.3 à 2.8 ; Employés en phase 3.
+ * Catalogue, clients et modes de paiement : étape 2.3. Ventes, rafale, dépenses : étapes 2.5 à 2.8 ;
+ * Employés en phase 3.
  */
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { texts } from '../../../i18n';
@@ -50,21 +52,21 @@ function Activites() {
         </AppText>
         {/* Deux actions de même rang : deux boutons tonaux identiques. */}
         <View style={styles.row}>
-          <Button label={a.newProduct} icon="add-box" variant="tonal" onPress={showComingSoon} style={{ flex: 1 }} size="lg" />
-          <Button label={a.newService} icon="add-task" variant="tonal" onPress={showComingSoon} style={{ flex: 1 }} size="lg" />
+          <Button label={a.newProduct} icon="add-box" variant="tonal" onPress={() => router.push({ pathname: '/article', params: { type: 'PRODUCT' } })} style={{ flex: 1 }} size="lg" />
+          <Button label={a.newService} icon="add-task" variant="tonal" onPress={() => router.push({ pathname: '/article', params: { type: 'SERVICE' } })} style={{ flex: 1 }} size="lg" />
         </View>
       </View>
 
       <SectionHeader title={a.hubs} />
       <View style={{ gap: SPACE.sm }}>
-        <HubCard icon="inventory-2" title={a.products} description={a.productsDetail} onPress={showComingSoon} />
-        <HubCard icon="category" title={a.categories} description={a.categoriesDetail} onPress={showComingSoon} />
-        <HubCard icon="home-repair-service" title={a.services} description={a.servicesDetail} onPress={showComingSoon} />
+        <HubCard icon="inventory-2" title={a.products} description={a.productsDetail} onPress={() => router.push('/articles/produits')} />
+        <HubCard icon="category" title={a.categories} description={a.categoriesDetail} onPress={() => router.push('/categories')} />
+        <HubCard icon="home-repair-service" title={a.services} description={a.servicesDetail} onPress={() => router.push('/articles/services')} />
         <HubCard icon="history" title={a.sales} description={a.salesDetail} onPress={showComingSoon} />
         <HubCard icon="bolt" title={a.burstTemplates} description={a.burstTemplatesDetail} onPress={showComingSoon} />
         <HubCard icon="payments" title={a.expenses} description={a.expensesDetail} onPress={showComingSoon} />
-        <HubCard icon="people-outline" title={a.customers} description={a.customersDetail} onPress={showComingSoon} />
-        <HubCard icon="account-balance-wallet" title={a.paymentMethods} description={a.paymentMethodsDetail} onPress={showComingSoon} />
+        <HubCard icon="people-outline" title={a.customers} description={a.customersDetail} onPress={() => router.push('/clients')} />
+        <HubCard icon="account-balance-wallet" title={a.paymentMethods} description={a.paymentMethodsDetail} onPress={() => router.push('/paiements')} />
         <HubCard icon="badge" title={a.employees} description={a.employeesDetail} comingSoon />
       </View>
 

@@ -5,7 +5,7 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { router } from 'expo-router';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useOpenFiscalYear } from '../../../data/queries';
 import { LOCK_DELAY_OPTIONS, lockDelayLabel, type LockDelay } from '../../../lib/inactivity';
@@ -19,9 +19,10 @@ import type { DisplayMode } from '../../../theme/types';
 import { AccentPresetPicker } from '../../../ui/AccentPicker';
 import { AppText } from '../../../ui/AppText';
 import { Card } from '../../../ui/Card';
-import { Badge, SegmentedControl, Toggle } from '../../../ui/controls';
+import { Badge, SegmentedControl } from '../../../ui/controls';
+import { confirm } from '../../../ui/dialog';
 import { Icon, type IconName } from '../../../ui/Icon';
-import { ListRow, PageTitle, Screen, showComingSoon } from '../../../ui/layout';
+import { ListRow, PageTitle, Screen, showComingSoon, SwitchRow } from '../../../ui/layout';
 import { TextField } from '../../../ui/TextField';
 import { Deferred, ScreenSkeleton } from '../../../ui/loading';
 
@@ -167,17 +168,15 @@ function Parametres() {
           icon="logout"
           title={texts.session.signOut}
           subtitle={texts.session.signOutDetail}
-          onPress={() =>
-            Alert.alert(texts.session.signOut, texts.session.signOutConfirm, [
-              { text: texts.common.cancel, style: 'cancel' },
-              { text: texts.session.signOut, style: 'destructive', onPress: signOut },
-            ])
-          }
+          onPress={async () => {
+            const ok = await confirm({ title: texts.session.signOut, message: texts.session.signOutConfirm, confirmLabel: texts.session.signOut, icon: 'logout' });
+            if (ok) signOut();
+          }}
         />
       </Section>
 
       <Section icon="notifications-none" title={s.notifications}>
-        <SettingSwitch
+        <SwitchRow
           title={s.pushStock}
           detail={s.pushStockDetail}
           value={push}
@@ -185,9 +184,9 @@ function Parametres() {
             setPush(v);
             writeSecure(KEYS.pushNotifications, v ? '1' : '0').catch(() => undefined);
           }}
-          badge
+          badge={comingSoonBadge}
         />
-        <SettingSwitch title={s.deleteAfterSync} detail={s.deleteAfterSyncDetail} value={false} disabled badge />
+        <SwitchRow title={s.deleteAfterSync} detail={s.deleteAfterSyncDetail} value={false} disabled badge={comingSoonBadge} />
       </Section>
 
       <Section icon="calendar-month" title={s.fiscalYears}>
@@ -222,21 +221,6 @@ function Section({ icon, title, children }: { icon: IconName; title: string; chi
   );
 }
 
-function SettingSwitch({ title, detail, value, onChange, disabled, badge }: { title: string; detail: string; value: boolean; onChange?: (v: boolean) => void; disabled?: boolean; badge?: boolean }) {
-  return (
-    <View style={styles.switchRow}>
-      <View style={{ flex: 1, gap: 4 }}>
-        <AppText variant="titleMd">{title}</AppText>
-        <AppText variant="bodySm" color="onSurfaceVariant">
-          {detail}
-        </AppText>
-        {badge ? comingSoonBadge : null}
-      </View>
-      <Toggle value={value} onValueChange={onChange} disabled={disabled} label={title} />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   sectionTitle: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs },
   swatchDot: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
@@ -246,5 +230,4 @@ const styles = StyleSheet.create({
   gridDot: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   preview: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, padding: SPACE.sm, borderRadius: RADIUS.md },
   previewButton: { paddingHorizontal: SPACE.md, paddingVertical: SPACE.xs, borderRadius: RADIUS.full },
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, paddingVertical: SPACE.xs },
 });

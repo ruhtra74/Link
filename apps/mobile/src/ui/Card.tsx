@@ -42,11 +42,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: SPACE.md,
     overflow: 'hidden',
-    // Ombre très légère (Android : elevation ; iOS : shadow*).
-    elevation: 1,
-    shadowColor: '#000000',
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
+    // Ombre très légère dessinée par la carte elle-même (boxShadow), et non par Android (elevation) :
+    // l'ombre « elevation » ne suit pas les fondus et apparaissait en noir pendant les transitions.
+    boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.05)',
   },
 });

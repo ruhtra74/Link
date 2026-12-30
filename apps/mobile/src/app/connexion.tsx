@@ -6,7 +6,7 @@ import { authenticate, type User } from '@link/core';
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useCompany, useDeviceOwner } from '../data/queries';
 import { fill, texts } from '../i18n';
@@ -18,6 +18,7 @@ import { useSession } from '../providers/SessionProvider';
 import { SPACE } from '../theme/tokens';
 import { AppText } from '../ui/AppText';
 import { Button } from '../ui/Button';
+import { showDialog } from '../ui/dialog';
 import { LinkLogo } from '../ui/LinkLogo';
 import { ErrorState, LoadingScreen, QueryState } from '../ui/loading';
 import { Page } from '../ui/Page';
@@ -92,7 +93,7 @@ function LoginForm({ owner }: { owner: User }) {
         returnKeyType="go"
         onSubmitEditing={submit}
       />
-      <Button label={l.forgot} variant="text" onPress={() => Alert.alert(l.forgotTitle, l.forgotDetail)} style={{ alignSelf: 'center' }} />
+      <Button label={l.forgot} variant="text" onPress={() => showDialog({ title: l.forgotTitle, message: l.forgotDetail, icon: 'lock-reset', tone: 'info' })} style={{ alignSelf: 'center' }} />
     </Page>
   );
 }

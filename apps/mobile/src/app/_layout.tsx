@@ -22,6 +22,7 @@ import { useCompany } from '../data/queries';
 import { CoreProvider } from '../providers/CoreProvider';
 import { SessionProvider, useSession } from '../providers/SessionProvider';
 import { ThemeProvider, useTheme } from '../theme/ThemeProvider';
+import { DialogHost } from '../ui/dialog';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -72,6 +73,7 @@ function Navigation() {
       <View style={{ flex: 1 }} onTouchStart={markActivity}>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background } }} />
       </View>
+      <DialogHost />
     </>
   );
 }

@@ -71,3 +71,7 @@ export async function searchCustomers(ctx: CoreContext, actor: Actor, query = ''
   );
   return rows.map(toCustomer);
 }
+
+export async function getCustomer(ctx: CoreContext, actor: Actor, id: string): Promise<Customer> {
+  return findCustomer(ctx.db, actor.companyId, id);
+}

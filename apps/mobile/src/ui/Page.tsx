@@ -88,3 +88,16 @@ const styles = StyleSheet.create({
   segments: { flexDirection: 'row', gap: SPACE['2xs'] },
   segment: { flex: 1, height: 6, borderRadius: 3 },
 });
+
+/** Erreur générale d'un formulaire (non liée à un champ), affichée au-dessus du bouton. */
+export function FormError({ message }: { message?: string | null }) {
+  if (!message) return null;
+  return (
+    <View style={{ flexDirection: 'row', gap: SPACE.xs, alignItems: 'center' }} accessibilityRole="alert">
+      <Icon name="error-outline" size={18} color="danger" />
+      <AppText variant="bodySm" color="danger" style={{ flex: 1 }}>
+        {message}
+      </AppText>
+    </View>
+  );
+}

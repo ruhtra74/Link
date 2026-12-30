@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatFCFA, formatNumber, formatPercent, formatRelative, formatSignedFCFA, initials } from './format';
+import { formatFCFA, formatNumber, formatPercent, formatRelative, formatSignedFCFA, initials, parseAmount } from './format';
 
 describe('formatage', () => {
   it('sépare les milliers par une espace fine insécable', () => {
@@ -32,5 +32,16 @@ describe('formatage', () => {
   it('calcule les initiales', () => {
     expect(initials('Awa', 'Diallo')).toBe('AD');
     expect(initials('  ')).toBe('?');
+  });
+});
+
+describe('saisie des montants', () => {
+  it('garde les chiffres et plafonne', () => {
+    expect(parseAmount('12 500')).toBe(12500);
+    expect(parseAmount('0012')).toBe(12);
+    expect(parseAmount('0')).toBe(0);
+    expect(parseAmount('')).toBeNull();
+    expect(parseAmount('abc')).toBeNull();
+    expect(parseAmount('99999999999')).toBe(1_000_000_000);
   });
 });

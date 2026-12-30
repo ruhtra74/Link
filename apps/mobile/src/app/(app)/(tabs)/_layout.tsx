@@ -3,7 +3,8 @@
  * Onglet actif : icône et libellé en couleur d'action, plus une pastille de fond (repérable sans la couleur).
  */
 import { Tabs } from 'expo-router';
-import { View } from 'react-native';
+import { Animated, Easing, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCompany } from '../../../data/queries';
@@ -19,6 +20,7 @@ export default function TabsLayout() {
   const { theme } = useTheme();
   const c = theme.colors;
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReducedMotion();
   const { user } = useSignedIn();
   const companyName = useCompany().data?.name ?? '';
 
@@ -58,6 +60,21 @@ export default function TabsLayout() {
         },
         tabBarLabelStyle: { fontFamily: FONT.semibold, fontSize: 12, marginTop: 2 },
         sceneStyle: { backgroundColor: c.background },
+        // Transition légère entre onglets : l'écran situé à droite apparaît (ou disparaît) en fondu avec un
+        // petit glissement de 12 px, PAR-DESSUS l'autre qui reste opaque. Un seul écran est translucide à la
+        // fois : on ne voit jamais le fond à travers deux écrans à moitié transparents.
+        // Désactivée si le téléphone demande de réduire les animations.
+        ...(reduceMotion
+          ? { animation: 'none' as const }
+          : {
+              transitionSpec: { animation: 'timing' as const, config: { duration: 180, easing: Easing.out(Easing.cubic) } },
+              sceneStyleInterpolator: ({ current }: { current: { progress: Animated.AnimatedInterpolation<number> } }) => ({
+                sceneStyle: {
+                  opacity: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [1, 1, 0] }),
+                  transform: [{ translateX: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 0, 12] }) }],
+                },
+              }),
+            }),
       }}
     >
       <Tabs.Screen name="index" options={{ title: texts.tabs.dashboard, tabBarIcon: tabIcon('grid-view') }} />
