@@ -74,8 +74,8 @@ function Dashboard() {
 
       <SectionHeader title={texts.dashboard.quickActions} />
       <View style={styles.actions}>
-        <QuickAction icon="point-of-sale" title={texts.dashboard.newSale} detail={texts.dashboard.newSaleDetail} />
-        <QuickAction icon="content-cut" title={texts.dashboard.newService} detail={texts.dashboard.newServiceDetail} />
+        <QuickAction icon="point-of-sale" title={texts.dashboard.newSale} detail={texts.dashboard.newSaleDetail} onPress={() => router.push({ pathname: '/vente', params: { type: 'PRODUCT' } })} />
+        <QuickAction icon="content-cut" title={texts.dashboard.newService} detail={texts.dashboard.newServiceDetail} onPress={() => router.push({ pathname: '/vente', params: { type: 'SERVICE' } })} />
       </View>
 
       {/* Synchronisation : carte neutre avec un vrai bouton (fonction à venir). */}
@@ -149,9 +149,9 @@ function SplitRow({ label, amount, share, marker }: { label: string; amount: num
 }
 
 /** Action rapide : carte cliquable, icône d'action, chevron. */
-function QuickAction({ icon, title, detail }: { icon: IconName; title: string; detail: string }) {
+function QuickAction({ icon, title, detail, onPress }: { icon: IconName; title: string; detail: string; onPress: () => void }) {
   return (
-    <Card onPress={showComingSoon} style={{ flex: 1 }} accessibilityLabel={title}>
+    <Card onPress={onPress} style={{ flex: 1 }} accessibilityLabel={title}>
       <View style={{ gap: SPACE.sm }}>
         <View style={styles.between}>
           <IconBubble name={icon} tone="action" size={44} />

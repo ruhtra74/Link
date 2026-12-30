@@ -6,7 +6,7 @@ import { initials } from '../lib/format';
 import { useColors } from '../theme/ThemeProvider';
 import { RADIUS, SPACE } from '../theme/tokens';
 import { AppText } from './AppText';
-import { Badge, CountBadge } from './controls';
+import { CountBadge } from './controls';
 import { Icon } from './Icon';
 
 export interface AppHeaderProps {
@@ -34,7 +34,6 @@ export function AppHeader({ companyName, roleLabel, firstName, lastName, unreadA
           <AppText variant="headlineSm" color="brand" style={{ letterSpacing: 0.5 }}>
             {texts.common.appName}
           </AppText>
-          <Badge label={texts.common.tpe} />
         </View>
         <AppText variant="bodySm" color="onSurfaceVariant" numberOfLines={1}>
           {companyName} · {roleLabel}
