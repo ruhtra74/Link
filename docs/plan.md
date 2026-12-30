@@ -45,7 +45,7 @@ Fin de phase 2 : confier l'application à un vrai commerce (pilote) pendant la p
 
 - **Interface complète dès maintenant** : tout ce que montre la maquette est construit. Ce qui dépend d'une phase future est affiché avec une mention « Bientôt disponible » (implémentation à venir), jamais masqué.
 - **Maquette** (`maquettes/stitch_link_mobile_app.zip`) : repère visuel, pas une spécification. Couleurs, police Plus Jakarta Sans, cartes arrondies, boutons en pilule, puces de filtre.
-- **Navigation à 3 onglets** : Dashboard · Activités · Paramètres, avec un en-tête « LINK · TPE », le nom de l'entreprise, une cloche (alertes) et un avatar (profil).
+- **Navigation à 3 onglets** : Dashboard · Activités · Paramètres, avec un en-tête « LINK », le nom de l'entreprise, une cloche (alertes) et un avatar (profil).
 - **Thème** : palettes claire et sombre (Material 3) générées à partir d'une couleur d'accentuation.
   - 4 préréglages : Orange `#FC6018`, Caramel `#8B3A0F`, Atelier Noir `#33302D`, Ambre `#8A3C00`, plus une couleur personnalisée (grille de couleurs et code `#RRGGBB`).
   - Mode d'affichage Clair / Sombre / Auto.
@@ -66,7 +66,7 @@ Expo Router (navigation), TanStack Query (données à l'écran), `StyleSheet` av
 | 2.1 ✅ | Socle technique | Suppression des écrans de test, navigation 3 onglets et en-tête, cœur métier branché sur la vraie base, moteur de thème, police, composants de base, montants en FCFA, messages d'erreur en français, build EAS |
 | 2.2 ✅ | Premier lancement et connexion | Création de l'entreprise et du compte boss, connexion, changement de mot de passe, premier exercice guidé |
 | 2.3 ✅ | Catalogue (Activités) | Produits, services, catégories, prix d'achat, favoris, archivage ; modes de paiement ; clients |
-| 2.4 | Saisie : « + Vente » et « + Service » | Favoris, recherche, panier mixte, prix négociable, ajustement du total, client, mode de paiement, note |
+| 2.4 ✅ | Saisie : « + Vente » et « + Service » | Favoris, recherche, panier mixte, prix négociable, ajustement du total, client, mode de paiement, note |
 | 2.5 | Historique et corrections | Liste filtrable, détail, correction avec motif, annulation |
 | 2.6 | Mode rafale | Modèles mixtes, gros bouton, compteur, « annuler la dernière vente », client facultatif |
 | 2.7 | Stock et alertes | Activation, entrées, pertes, comptages, mouvements, valeur du stock ; écran des alertes (cloche), « Réapprovisionner » |
