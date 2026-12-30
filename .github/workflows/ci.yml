@@ -26,7 +26,7 @@ jobs:
       - run: pnpm --filter @link/core test
 
   mobile:
-    name: Application mobile (typage)
+    name: Application mobile (typage + tests)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,3 +37,4 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @link/mobile typecheck
+      - run: pnpm --filter @link/mobile test

@@ -8,6 +8,7 @@ coverage/
 .expo/
 apps/mobile/android/
 apps/mobile/ios/
+.gradle/
 *.apk
 *.aab
 *.keystore

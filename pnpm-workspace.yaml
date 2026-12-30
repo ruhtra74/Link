@@ -6,3 +6,11 @@ packages:
 # react-native-libsodium : décompresse la libsodium précompilée livrée dans le paquet.
 allowBuilds:
   react-native-libsodium: true
+
+# pnpm refuse par défaut les versions publiées très récemment (protection de la chaîne
+# d'approvisionnement). Exceptions ajoutées par `expo install` pour les versions requises par le SDK 58.
+minimumReleaseAgeExclude:
+  - "@expo/config-plugins@58.0.14"
+  - expo-glass-effect@58.0.6
+  - expo-router@58.0.33
+  - expo-splash-screen@58.0.15

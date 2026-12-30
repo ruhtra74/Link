@@ -1,0 +1,147 @@
+/**
+ * Dashboard — aperçu de la maquette avec des données d'exemple.
+ * Les vraies données (indicateurs du cœur métier) arrivent à l'étape 2.9.
+ */
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { fill, texts } from '../../i18n';
+import { formatFCFA, formatPercent } from '../../lib/format';
+import { useColors } from '../../theme/ThemeProvider';
+import { RADIUS, SPACE } from '../../theme/tokens';
+import { AppText } from '../../ui/AppText';
+import { Button } from '../../ui/Button';
+import { Card } from '../../ui/Card';
+import { Badge, Chip } from '../../ui/controls';
+import { Icon, type IconName } from '../../ui/Icon';
+import { IconBubble, ListRow, Screen, SectionHeader, showComingSoon } from '../../ui/layout';
+import { Deferred, ScreenSkeleton } from '../../ui/loading';
+
+const DEMO = { revenue: 148_500, products: 84_200, services: 64_300 };
+
+/** Squelette affiché le temps de construire l'écran (premier passage sur l'onglet). */
+export default function DashboardScreen() {
+  return (
+    <Deferred fallback={<ScreenSkeleton blocks={['title', 'chips', 'hero', 'pair', 'card']} />}>
+      <Dashboard />
+    </Deferred>
+  );
+}
+
+function Dashboard() {
+  const c = useColors();
+  const [period, setPeriod] = useState<'today' | 'month' | 'year'>('month');
+  const productShare = (DEMO.products / DEMO.revenue) * 100;
+
+  return (
+    <Screen>
+      <AppText variant="headlineLg">{fill(texts.dashboard.hello, { name: 'Awa' })}</AppText>
+
+      <View style={styles.chips}>
+        <Chip label={texts.dashboard.periodToday} selected={period === 'today'} onPress={() => setPeriod('today')} />
+        <Chip label={texts.dashboard.periodMonth} selected={period === 'month'} onPress={() => setPeriod('month')} />
+        <Chip label={texts.dashboard.periodYear} selected={period === 'year'} onPress={() => setPeriod('year')} />
+      </View>
+
+      {/* Carte héros : chiffres clés, non cliquable. */}
+      <Card hero>
+        <View style={{ gap: SPACE.md }}>
+          <AppText variant="overline" color="onHeroVariant">
+            {texts.dashboard.revenue.toUpperCase()}
+          </AppText>
+          <AppText variant="display" color="onHero">
+            {formatFCFA(DEMO.revenue)}
+          </AppText>
+          <View style={[styles.bar, { backgroundColor: c.heroTrack }]}>
+            <View style={{ width: `${productShare}%`, backgroundColor: c.onHero, borderRadius: RADIUS.full }} />
+          </View>
+          <View style={{ gap: SPACE.xs }}>
+            <SplitRow label={texts.dashboard.products} amount={DEMO.products} share={productShare} marker="solid" />
+            <SplitRow label={texts.dashboard.services} amount={DEMO.services} share={100 - productShare} marker="track" />
+          </View>
+        </View>
+      </Card>
+
+      <SectionHeader title={texts.dashboard.quickActions} />
+      <View style={styles.actions}>
+        <QuickAction icon="point-of-sale" title={texts.dashboard.newSale} detail={texts.dashboard.newSaleDetail} />
+        <QuickAction icon="content-cut" title={texts.dashboard.newService} detail={texts.dashboard.newServiceDetail} />
+      </View>
+
+      {/* Synchronisation : carte neutre avec un vrai bouton (fonction à venir). */}
+      <Card>
+        <View style={{ gap: SPACE.sm }}>
+          <View style={styles.row}>
+            <IconBubble name="sync" tone="neutral" />
+            <View style={{ flex: 1, gap: 2 }}>
+              <AppText variant="titleMd">{texts.dashboard.sync}</AppText>
+              <AppText variant="bodySm" color="onSurfaceVariant">
+                {texts.dashboard.neverSynced}
+              </AppText>
+            </View>
+            <Badge label={texts.common.comingSoon} icon="schedule" />
+          </View>
+          <Button label="Synchroniser" icon="sync" variant="outline" onPress={showComingSoon} block />
+        </View>
+      </Card>
+
+      <SectionHeader title={texts.dashboard.alerts} count={1} countTone="warning" action={{ label: texts.common.seeAll, onPress: showComingSoon }} />
+      <Card>
+        <View style={{ gap: SPACE.sm }}>
+          <ListRow icon="warning-amber" status="warning" title="Stock bas : Shampoing 250 ml" subtitle="Reste 3 unités (seuil : 5)" />
+          <Button label="Réapprovisionner" icon="add-shopping-cart" variant="tonal" size="sm" onPress={showComingSoon} style={{ alignSelf: 'flex-end' }} />
+        </View>
+      </Card>
+    </Screen>
+  );
+}
+
+/** Ligne de répartition sur la carte héros : repère plein (produits) ou creux (services), libellé, part, montant. */
+function SplitRow({ label, amount, share, marker }: { label: string; amount: number; share: number; marker: 'solid' | 'track' }) {
+  const c = useColors();
+  return (
+    <View style={styles.between}>
+      <View style={styles.row}>
+        <View style={[styles.marker, marker === 'solid' ? { backgroundColor: c.onHero } : { borderWidth: 2, borderColor: c.onHeroVariant }]} />
+        <AppText variant="bodyMd" color="onHero">
+          {label}
+        </AppText>
+        <AppText variant="labelMd" color="onHeroVariant">
+          {formatPercent(share)}
+        </AppText>
+      </View>
+      <AppText variant="labelLg" color="onHero">
+        {formatFCFA(amount)}
+      </AppText>
+    </View>
+  );
+}
+
+/** Action rapide : carte cliquable, icône d'action, chevron. */
+function QuickAction({ icon, title, detail }: { icon: IconName; title: string; detail: string }) {
+  return (
+    <Card onPress={showComingSoon} style={{ flex: 1 }} accessibilityLabel={title}>
+      <View style={{ gap: SPACE.sm }}>
+        <View style={styles.between}>
+          <IconBubble name={icon} tone="action" size={44} />
+          <Icon name="arrow-forward" color="actionInk" />
+        </View>
+        <View>
+          <AppText variant="titleMd">{title}</AppText>
+          <AppText variant="bodySm" color="onSurfaceVariant" numberOfLines={1}>
+            {detail}
+          </AppText>
+        </View>
+      </View>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  chips: { flexDirection: 'row', gap: SPACE.xs, flexWrap: 'wrap' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs },
+  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  bar: { height: 8, borderRadius: RADIUS.full, flexDirection: 'row', overflow: 'hidden' },
+  marker: { width: 10, height: 10, borderRadius: 5 },
+  actions: { flexDirection: 'row', gap: SPACE.sm },
+});
