@@ -61,14 +61,14 @@ export function Toggle({ value, onValueChange, disabled, label }: { value: boole
   );
 }
 
-export interface SegmentOption<T extends string> {
+export interface SegmentOption<T extends string | number> {
   value: T;
   label: string;
   icon?: IconName;
 }
 
 /** Sélecteur segmenté : contour neutre, segment choisi avec le fond doux d'action. */
-export function SegmentedControl<T extends string>({ options, value, onChange }: { options: SegmentOption<T>[]; value: T; onChange: (v: T) => void }) {
+export function SegmentedControl<T extends string | number>({ options, value, onChange }: { options: SegmentOption<T>[]; value: T; onChange: (v: T) => void }) {
   const c = useColors();
   return (
     <View style={[styles.segments, { borderColor: c.outline }]} accessibilityRole="radiogroup">
@@ -77,7 +77,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
         const fg = active ? c.onActionContainer : c.onSurfaceVariant;
         return (
           <Pressable
-            key={o.value}
+            key={String(o.value)}
             accessibilityRole="radio"
             accessibilityState={{ selected: active }}
             onPress={() => onChange(o.value)}

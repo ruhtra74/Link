@@ -7,11 +7,10 @@ import { StyleSheet, View } from 'react-native';
 import { texts } from '../i18n';
 import { SPACE } from '../theme/tokens';
 import { AppText } from '../ui/AppText';
-import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Badge } from '../ui/controls';
 import { Icon } from '../ui/Icon';
-import { IconBubble, Screen, showComingSoon } from '../ui/layout';
+import { IconBubble, Screen } from '../ui/layout';
 import { LinkLogo } from '../ui/LinkLogo';
 
 export default function Bienvenue() {
@@ -24,7 +23,7 @@ export default function Bienvenue() {
         </AppText>
       </View>
 
-      <Card onPress={showComingSoon} accessibilityLabel={texts.welcome.createCompany}>
+      <Card onPress={() => router.push('/creation')} accessibilityLabel={texts.welcome.createCompany}>
         <View style={styles.row}>
           <IconBubble name="storefront" tone="action" />
           <View style={{ flex: 1, gap: SPACE['2xs'] }}>
@@ -32,7 +31,6 @@ export default function Bienvenue() {
             <AppText variant="bodyMd" color="onSurfaceVariant">
               {texts.welcome.createCompanyDetail}
             </AppText>
-            <Badge label="Étape 2.2" />
           </View>
           <Icon name="chevron-right" color="actionInk" />
         </View>
@@ -50,8 +48,6 @@ export default function Bienvenue() {
           </View>
         </View>
       </Card>
-
-      <Button label={texts.welcome.preview} variant="outline" icon="visibility" onPress={() => router.push('/(tabs)')} />
     </Screen>
   );
 }

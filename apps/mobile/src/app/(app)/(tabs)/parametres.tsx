@@ -4,21 +4,26 @@
  * Étape 2.10 : enregistrement de la couleur dans l'entreprise. Le reste suit les étapes du plan.
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
-import { texts } from '../../i18n';
-import { KEYS, readSecure, writeSecure } from '../../platform/secure-storage';
-import { ACCENT_PRESETS, CUSTOM_ACCENT_GRID, isHexColor } from '../../theme/presets';
-import { useTheme } from '../../theme/ThemeProvider';
-import { RADIUS, SPACE } from '../../theme/tokens';
-import type { DisplayMode } from '../../theme/types';
-import { AppText } from '../../ui/AppText';
-import { Card } from '../../ui/Card';
-import { Badge, SegmentedControl, Toggle } from '../../ui/controls';
-import { Icon, type IconName } from '../../ui/Icon';
-import { ListRow, PageTitle, Screen, showComingSoon } from '../../ui/layout';
-import { TextField } from '../../ui/TextField';
-import { Deferred, ScreenSkeleton } from '../../ui/loading';
+import { useOpenFiscalYear } from '../../../data/queries';
+import { LOCK_DELAY_OPTIONS, lockDelayLabel, type LockDelay } from '../../../lib/inactivity';
+import { fill, texts } from '../../../i18n';
+import { KEYS, readSecure, writeSecure } from '../../../platform/secure-storage';
+import { useSession } from '../../../providers/SessionProvider';
+import { ACCENT_PRESETS, CUSTOM_ACCENT_GRID, isHexColor } from '../../../theme/presets';
+import { useTheme } from '../../../theme/ThemeProvider';
+import { RADIUS, SPACE } from '../../../theme/tokens';
+import type { DisplayMode } from '../../../theme/types';
+import { AccentPresetPicker } from '../../../ui/AccentPicker';
+import { AppText } from '../../../ui/AppText';
+import { Card } from '../../../ui/Card';
+import { Badge, SegmentedControl, Toggle } from '../../../ui/controls';
+import { Icon, type IconName } from '../../../ui/Icon';
+import { ListRow, PageTitle, Screen, showComingSoon } from '../../../ui/layout';
+import { TextField } from '../../../ui/TextField';
+import { Deferred, ScreenSkeleton } from '../../../ui/loading';
 
 const comingSoonBadge = <Badge label={texts.common.comingSoon} icon="schedule" />;
 
@@ -38,6 +43,8 @@ function Parametres() {
   const [customOpen, setCustomOpen] = useState(false);
   const [hexInput, setHexInput] = useState('');
   const [push, setPush] = useState(false);
+  const { signOut, lockDelay, setLockDelay } = useSession();
+  const openYear = useOpenFiscalYear();
 
   useEffect(() => {
     readSecure(KEYS.pushNotifications).then((v) => setPush(v === '1')).catch(() => undefined);
@@ -59,11 +66,7 @@ function Parametres() {
         <AppText variant="labelMd" color="onSurfaceVariant">
           {s.accent}
         </AppText>
-        <View style={styles.swatches}>
-          {ACCENT_PRESETS.map((p) => (
-            <Swatch key={p.id} color={p.hex} label={p.label} selected={theme.accentHex === p.hex} onPress={() => setAccent(p.hex)} />
-          ))}
-        </View>
+        <AccentPresetPicker value={theme.accentHex} onChange={setAccent} />
         <Pressable
           onPress={() => setCustomOpen((o) => !o)}
           accessibilityRole="button"
@@ -148,7 +151,29 @@ function Parametres() {
       </Section>
 
       <Section icon="lock-outline" title={s.security}>
-        <ListRow icon="key" title={s.password} subtitle={s.passwordDetail} onPress={showComingSoon} />
+        <View style={{ gap: SPACE.xs, paddingVertical: SPACE.xs }}>
+          <AppText variant="titleMd">{texts.session.autoLock}</AppText>
+          <AppText variant="bodySm" color="onSurfaceVariant">
+            {texts.session.autoLockDetail}
+          </AppText>
+          <SegmentedControl<LockDelay>
+            value={lockDelay}
+            onChange={setLockDelay}
+            options={LOCK_DELAY_OPTIONS.map((m) => ({ value: m, label: lockDelayLabel(m) }))}
+          />
+        </View>
+        <ListRow icon="key" title={s.password} subtitle={s.passwordDetail} onPress={() => router.push('/mot-de-passe')} />
+        <ListRow
+          icon="logout"
+          title={texts.session.signOut}
+          subtitle={texts.session.signOutDetail}
+          onPress={() =>
+            Alert.alert(texts.session.signOut, texts.session.signOutConfirm, [
+              { text: texts.common.cancel, style: 'cancel' },
+              { text: texts.session.signOut, style: 'destructive', onPress: signOut },
+            ])
+          }
+        />
       </Section>
 
       <Section icon="notifications-none" title={s.notifications}>
@@ -166,7 +191,11 @@ function Parametres() {
       </Section>
 
       <Section icon="calendar-month" title={s.fiscalYears}>
-        <ListRow icon="event-repeat" title="Exercice en cours, clôture, historique" subtitle="Étape 2.8" onPress={showComingSoon} />
+        {openYear.data ? (
+          <ListRow icon="event-available" title={fill(texts.fiscalYear.current, { name: openYear.data.name })} subtitle="Clôture et historique : étape 2.8" onPress={showComingSoon} />
+        ) : openYear.data === null ? (
+          <ListRow icon="event-busy" title={texts.fiscalYear.noneTitle} subtitle={texts.fiscalYear.noneDetail} onPress={() => router.push('/nouvel-exercice')} />
+        ) : null}
       </Section>
 
       <Section icon="build" title={s.maintenance}>
@@ -193,26 +222,6 @@ function Section({ icon, title, children }: { icon: IconName; title: string; chi
   );
 }
 
-/** Pastille de couleur prête à l'emploi : sélectionnée = fond doux et contour d'action, coche. */
-function Swatch({ color, label, selected, onPress }: { color: string; label: string; selected: boolean; onPress: () => void }) {
-  const { theme } = useTheme();
-  const c = theme.colors;
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
-      accessibilityLabel={label}
-      style={[styles.swatch, { backgroundColor: selected ? c.actionContainer : 'transparent', borderColor: selected ? c.actionInk : c.outlineVariant }]}
-    >
-      <View style={[styles.swatchDot, { backgroundColor: color }]}>{selected ? <Icon name="check" size={16} rawColor="#FFFFFF" /> : null}</View>
-      <AppText variant="labelSm" align="center" numberOfLines={1} style={{ color: selected ? c.onActionContainer : c.onSurfaceVariant }}>
-        {label}
-      </AppText>
-    </Pressable>
-  );
-}
-
 function SettingSwitch({ title, detail, value, onChange, disabled, badge }: { title: string; detail: string; value: boolean; onChange?: (v: boolean) => void; disabled?: boolean; badge?: boolean }) {
   return (
     <View style={styles.switchRow}>
@@ -230,8 +239,6 @@ function SettingSwitch({ title, detail, value, onChange, disabled, badge }: { ti
 
 const styles = StyleSheet.create({
   sectionTitle: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs },
-  swatches: { flexDirection: 'row', gap: SPACE.xs },
-  swatch: { flex: 1, alignItems: 'center', gap: 6, padding: SPACE.xs, borderRadius: RADIUS.md, borderWidth: 1.5 },
   swatchDot: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   customButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACE.xs, padding: SPACE.sm, borderRadius: RADIUS.md, borderWidth: 1.5 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.xs, justifyContent: 'space-between' },

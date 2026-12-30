@@ -1,23 +1,26 @@
 /**
  * Les 3 onglets de la maquette : Dashboard · Activités · Paramètres, sous un en-tête commun.
  * Onglet actif : icône et libellé en couleur d'action, plus une pastille de fond (repérable sans la couleur).
- * (Étape 2.2 : en-tête alimenté par l'entreprise et le compte connecté.)
  */
 import { Tabs } from 'expo-router';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { texts } from '../../i18n';
-import { useTheme } from '../../theme/ThemeProvider';
-import { FONT, RADIUS } from '../../theme/tokens';
-import { AppHeader } from '../../ui/AppHeader';
-import { Icon, type IconName } from '../../ui/Icon';
-import { showComingSoon } from '../../ui/layout';
+import { useCompany } from '../../../data/queries';
+import { texts } from '../../../i18n';
+import { useSignedIn } from '../../../providers/SessionProvider';
+import { useTheme } from '../../../theme/ThemeProvider';
+import { FONT, RADIUS } from '../../../theme/tokens';
+import { AppHeader } from '../../../ui/AppHeader';
+import { Icon, type IconName } from '../../../ui/Icon';
+import { showComingSoon } from '../../../ui/layout';
 
 export default function TabsLayout() {
   const { theme } = useTheme();
   const c = theme.colors;
   const insets = useSafeAreaInsets();
+  const { user } = useSignedIn();
+  const companyName = useCompany().data?.name ?? '';
 
   const tabIcon =
     (name: IconName) =>
@@ -29,7 +32,14 @@ export default function TabsLayout() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
-      <AppHeader companyName="Aperçu" roleLabel="Gérant" firstName="Awa" lastName="Diallo" unreadAlerts={3} onPressAlerts={showComingSoon} onPressProfile={showComingSoon} />
+      <AppHeader
+        companyName={companyName}
+        roleLabel={user.role === 'BOSS' ? texts.session.roleBoss : texts.session.roleEmployee}
+        firstName={user.firstName}
+        lastName={user.lastName}
+        onPressAlerts={showComingSoon}
+        onPressProfile={showComingSoon}
+      />
       <Tabs
       screenOptions={{
         // En-tête commun affiché au-dessus des onglets (une seule instance, il ne se reconstruit pas

@@ -39,7 +39,7 @@ export {
   type ProfileInput,
 } from './accounts/users';
 export { listDevices, revokeDevice } from './accounts/devices';
-export { authenticate, type AuthResult } from './accounts/auth';
+export { authenticate, getDeviceOwner, resumeSession, type AuthResult } from './accounts/auth';
 export { PASSWORD_MIN_LENGTH } from './shared/validation';
 
 // Exercices

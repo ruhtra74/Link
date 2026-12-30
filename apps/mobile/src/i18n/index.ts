@@ -6,7 +6,7 @@ import { fr } from './fr';
 
 export const texts = fr;
 
-/** Remplace les {{variables}} d'un texte : fill(texts.dashboard.hello, { name: 'Awa' }). */
+/** Remplace les {{variables}} d'un texte : fill(texts.setup.passwordHelper, { min: 6 }). */
 export function fill(template: string, vars: Record<string, string | number>): string {
   return template.replace(/\{\{(\w+)\}\}/g, (_, key: string) => String(vars[key] ?? ''));
 }

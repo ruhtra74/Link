@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Actor } from '../context';
 import { createTestContext, type TestContext } from '../testing/context';
 import { addEmployee, bootstrapCompany, BOSS_PASSWORD, EMPLOYEE_TEMP_PASSWORD, pairDevice } from '../testing/fixtures';
-import { authenticate } from './auth';
+import { authenticate, getDeviceOwner, resumeSession } from './auth';
 import { listDevices, revokeDevice } from './devices';
 import { setEmployeeActive } from './users';
 
@@ -15,6 +15,11 @@ beforeEach(async () => {
 });
 
 describe('connexion', () => {
+  it("connaît le propriétaire du téléphone (écran de connexion), mais pas avant la création de l'entreprise", async () => {
+    expect(await getDeviceOwner(ctx)).toMatchObject({ id: boss.userId, login: 'awa', role: 'BOSS' });
+    expect(await getDeviceOwner(await createTestContext())).toBeNull();
+  });
+
   it('le boss se connecte sur son téléphone (identifiant insensible aux majuscules)', async () => {
     ctx.clock.advance(5_000);
     const { actor, mustChangePassword } = await authenticate(ctx, { login: ' AWA ', password: BOSS_PASSWORD });
@@ -77,6 +82,31 @@ describe('connexion', () => {
 
     await setEmployeeActive(ctx, boss, zoe.id, false);
     await expect(authenticate(zoePhone, { login: 'zoe', password: EMPLOYEE_TEMP_PASSWORD })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  });
+});
+
+describe('reprise de session (délai d’inactivité non écoulé)', () => {
+  it('reprend la session du propriétaire sans mot de passe', async () => {
+    const result = await resumeSession(ctx, boss.userId);
+    expect(result.actor).toEqual(boss);
+    expect(result.mustChangePassword).toBe(false);
+  });
+
+  it("refuse un compte inconnu ou celui d'un autre utilisateur", async () => {
+    const paul = await addEmployee(ctx, boss);
+    await expect(resumeSession(ctx, 'inconnu')).rejects.toMatchObject({ code: 'UNAUTHENTICATED' });
+    await expect(resumeSession(ctx, paul.id)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  });
+
+  it('refuse après révocation du téléphone ou désactivation du compte', async () => {
+    const paul = await addEmployee(ctx, boss, 'paul');
+    const zoe = await addEmployee(ctx, boss, 'zoe');
+    const paulPhone = await pairDevice(ctx, boss.companyId, paul.id);
+    const zoePhone = await pairDevice(ctx, boss.companyId, zoe.id);
+    await revokeDevice(ctx, boss, paulPhone.device.id);
+    await setEmployeeActive(ctx, boss, zoe.id, false);
+    await expect(resumeSession(paulPhone, paul.id)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(resumeSession(zoePhone, zoe.id)).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 });
 

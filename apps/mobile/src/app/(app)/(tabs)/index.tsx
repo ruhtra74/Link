@@ -2,20 +2,24 @@
  * Dashboard — aperçu de la maquette avec des données d'exemple.
  * Les vraies données (indicateurs du cœur métier) arrivent à l'étape 2.9.
  */
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { fill, texts } from '../../i18n';
-import { formatFCFA, formatPercent } from '../../lib/format';
-import { useColors } from '../../theme/ThemeProvider';
-import { RADIUS, SPACE } from '../../theme/tokens';
-import { AppText } from '../../ui/AppText';
-import { Button } from '../../ui/Button';
-import { Card } from '../../ui/Card';
-import { Badge, Chip } from '../../ui/controls';
-import { Icon, type IconName } from '../../ui/Icon';
-import { IconBubble, ListRow, Screen, SectionHeader, showComingSoon } from '../../ui/layout';
-import { Deferred, ScreenSkeleton } from '../../ui/loading';
+import { useOpenFiscalYear } from '../../../data/queries';
+import { fill, texts } from '../../../i18n';
+import { formatFCFA, formatPercent } from '../../../lib/format';
+import { useGreeting } from '../../../lib/useGreeting';
+import { useSignedIn } from '../../../providers/SessionProvider';
+import { useColors } from '../../../theme/ThemeProvider';
+import { RADIUS, SPACE } from '../../../theme/tokens';
+import { AppText } from '../../../ui/AppText';
+import { Button } from '../../../ui/Button';
+import { Card } from '../../../ui/Card';
+import { Badge, Chip } from '../../../ui/controls';
+import { Icon, type IconName } from '../../../ui/Icon';
+import { IconBubble, ListRow, Screen, SectionHeader, showComingSoon } from '../../../ui/layout';
+import { Deferred, ScreenSkeleton } from '../../../ui/loading';
 
 const DEMO = { revenue: 148_500, products: 84_200, services: 64_300 };
 
@@ -30,12 +34,18 @@ export default function DashboardScreen() {
 
 function Dashboard() {
   const c = useColors();
+  const { user } = useSignedIn();
+  const greeting = useGreeting(user.firstName);
+  const openYear = useOpenFiscalYear();
   const [period, setPeriod] = useState<'today' | 'month' | 'year'>('month');
   const productShare = (DEMO.products / DEMO.revenue) * 100;
 
   return (
     <Screen>
-      <AppText variant="headlineLg">{fill(texts.dashboard.hello, { name: 'Awa' })}</AppText>
+      <AppText variant="headlineLg">{greeting}</AppText>
+
+      {/* Sans exercice ouvert, rien ne peut être vendu : on le rappelle en tête d'écran. */}
+      {openYear.data === null ? <NoFiscalYearCard /> : null}
 
       <View style={styles.chips}>
         <Chip label={texts.dashboard.periodToday} selected={period === 'today'} onPress={() => setPeriod('today')} />
@@ -93,6 +103,27 @@ function Dashboard() {
         </View>
       </Card>
     </Screen>
+  );
+}
+
+/** Rappel : aucun exercice ouvert (information + action principale de la zone). */
+function NoFiscalYearCard() {
+  const f = texts.fiscalYear;
+  return (
+    <Card>
+      <View style={{ gap: SPACE.sm }}>
+        <View style={[styles.row, { alignItems: 'flex-start', gap: SPACE.sm }]}>
+          <IconBubble name="event-busy" tone="info" />
+          <View style={{ flex: 1, gap: 2 }}>
+            <AppText variant="titleMd">{f.noneTitle}</AppText>
+            <AppText variant="bodySm" color="onSurfaceVariant">
+              {f.noneDetail}
+            </AppText>
+          </View>
+        </View>
+        <Button label={f.open} icon="event-available" onPress={() => router.push('/nouvel-exercice')} block />
+      </View>
+    </Card>
   );
 }
 

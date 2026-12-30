@@ -4,16 +4,16 @@
  */
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { texts } from '../../i18n';
-import { formatFCFA } from '../../lib/format';
-import { useColors } from '../../theme/ThemeProvider';
-import { RADIUS, SPACE } from '../../theme/tokens';
-import { AppText } from '../../ui/AppText';
-import { Button } from '../../ui/Button';
-import { Card } from '../../ui/Card';
-import { Icon } from '../../ui/Icon';
-import { HubCard, IconBubble, PageTitle, Screen, SectionHeader, showComingSoon } from '../../ui/layout';
-import { Deferred, ScreenSkeleton } from '../../ui/loading';
+import { texts } from '../../../i18n';
+import { formatFCFA } from '../../../lib/format';
+import { useColors } from '../../../theme/ThemeProvider';
+import { RADIUS, SPACE } from '../../../theme/tokens';
+import { AppText } from '../../../ui/AppText';
+import { Button } from '../../../ui/Button';
+import { Card } from '../../../ui/Card';
+import { Icon } from '../../../ui/Icon';
+import { HubCard, IconBubble, PageTitle, Screen, SectionHeader, showComingSoon } from '../../../ui/layout';
+import { Deferred, ScreenSkeleton } from '../../../ui/loading';
 
 /** Squelette affiché le temps de construire l'écran (premier passage sur l'onglet). */
 export default function ActivitesScreen() {

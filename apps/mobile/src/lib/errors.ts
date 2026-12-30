@@ -10,10 +10,15 @@ export interface DisplayError {
   field?: string;
 }
 
-export function toDisplayError(error: unknown): DisplayError {
+/**
+ * `labels` traduit le nom technique d'un champ (« firstName ») en libellé affiché (« Prénom »)
+ * dans les messages du cœur métier.
+ */
+export function toDisplayError(error: unknown, labels: Record<string, string> = {}): DisplayError {
   if (isDomainError(error)) {
     const field = typeof error.details?.field === 'string' ? error.details.field : undefined;
-    return { message: error.message, field };
+    const label = field ? labels[field] : undefined;
+    return { message: label ? error.message.replace(`« ${field} »`, `« ${label} »`) : error.message, field };
   }
   if (__DEV__) console.error(error);
   return { message: 'Une erreur inattendue est survenue. Réessayez ; si le problème continue, redémarrez l’application.' };

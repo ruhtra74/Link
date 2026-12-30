@@ -15,9 +15,12 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useState } from 'react';
+import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { useCompany } from '../data/queries';
 import { CoreProvider } from '../providers/CoreProvider';
+import { SessionProvider, useSession } from '../providers/SessionProvider';
 import { ThemeProvider, useTheme } from '../theme/ThemeProvider';
 
 export { ErrorBoundary } from 'expo-router';
@@ -43,7 +46,10 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
           <CoreProvider>
-            <Navigation />
+            <SessionProvider>
+              <CompanyThemeSync />
+              <Navigation />
+            </SessionProvider>
           </CoreProvider>
         </ThemeProvider>
       </QueryClientProvider>
@@ -53,6 +59,7 @@ export default function RootLayout() {
 
 function Navigation() {
   const { theme } = useTheme();
+  const { markActivity } = useSession();
   // Fond de la fenêtre native (visible pendant les transitions et derrière le clavier) :
   // suit le thème choisi, y compris quand l'utilisateur force Clair ou Sombre.
   useEffect(() => {
@@ -61,7 +68,20 @@ function Navigation() {
   return (
     <>
       <StatusBar style={theme.mode === 'dark' ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background } }} />
+      {/* Chaque toucher repousse le verrouillage (sans intercepter le geste). */}
+      <View style={{ flex: 1 }} onTouchStart={markActivity}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background } }} />
+      </View>
     </>
   );
+}
+
+/** Applique la couleur choisie par l'entreprise dès qu'elle est connue. */
+function CompanyThemeSync() {
+  const color = useCompany().data?.primaryColor;
+  const { setAccent } = useTheme();
+  useEffect(() => {
+    if (color) setAccent(color);
+  }, [color, setAccent]);
+  return null;
 }
