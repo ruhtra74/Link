@@ -12,7 +12,7 @@ import { BackHandler, View } from 'react-native';
 import { burstKeys, useBurstTemplate, useItemIndex } from '../../data/burst';
 import { usePaymentMethods } from '../../data/catalog';
 import { cartFromTemplate, toTemplateInput } from '../../features/sale/burst';
-import { cartReducer, cartTotals, emptyCart } from '../../features/sale/cart';
+import { cartReducer, cartTotals, emptyCart, quantityOf } from '../../features/sale/cart';
 import { CatalogBrowser } from '../../features/sale/CatalogBrowser';
 import { CartLineRow, PaymentPicker } from '../../features/sale/components';
 import { fill, texts } from '../../i18n';
@@ -158,6 +158,7 @@ function Editor({ original, items }: { original?: BurstTemplate; items?: Readonl
             dispatch({ type: 'add', item });
             setErrors((e) => ({ ...e, lines: undefined }));
           }}
+          onRemoveOne={(item) => dispatch({ type: 'setQuantity', itemId: item.id, quantity: quantityOf(cart, item.id) - 1 })}
         />
       </Page>
     );

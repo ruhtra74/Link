@@ -370,14 +370,47 @@ export async function recordInventory(
 }
 
 /** Les mouvements qui expliquent le stock d'un article, les plus récents d'abord (boss seulement). */
-export async function listStockMovements(ctx: CoreContext, actor: Actor, itemId: string, limit = 100): Promise<StockMovement[]> {
+export async function listStockMovements(ctx: CoreContext, actor: Actor, itemId: string, limit = 100, offset = 0): Promise<StockMovement[]> {
   requireBoss(actor);
   await findItem(ctx.db, actor.companyId, itemId);
   const { rows } = await ctx.db.execute(
-    `SELECT * FROM stock_movement WHERE item_id = ? ORDER BY occurred_at DESC, created_at DESC, id DESC LIMIT ?`,
-    [itemId, limit],
+    `SELECT * FROM stock_movement WHERE item_id = ? ORDER BY occurred_at DESC, created_at DESC, id DESC LIMIT ? OFFSET ?`,
+    [itemId, limit, offset],
   );
   return rows.map(toMovement);
+}
+
+export async function countStockMovements(ctx: CoreContext, actor: Actor, itemId: string): Promise<number> {
+  requireBoss(actor);
+  await findItem(ctx.db, actor.companyId, itemId);
+  const { rows } = await ctx.db.execute('SELECT COUNT(*) AS n FROM stock_movement WHERE item_id = ?', [itemId]);
+  return Number(rows[0]?.n ?? 0);
+}
+
+export interface StockSummary {
+  /** Quantités en stock (positives) × prix d'achat, pour les produits suivis non archivés. */
+  value: number;
+  tracked: number;
+  /** Produits suivis, en stock, sans prix d'achat : non comptés dans la valeur. */
+  missingPrice: number;
+  /** Produits suivis à réapprovisionner (stock à zéro, négatif ou au seuil d'alerte). */
+  toRestock: number;
+}
+
+/** Valeur du stock et compteurs, calculés par la base (boss seulement : prix d'achat). */
+export async function getStockSummary(ctx: CoreContext, actor: Actor): Promise<StockSummary> {
+  requireBoss(actor);
+  const { rows } = await ctx.db.execute(
+    `SELECT COUNT(*) AS tracked,
+       COALESCE(SUM(CASE WHEN i.stock_quantity > 0 AND c.purchase_price IS NOT NULL THEN i.stock_quantity * c.purchase_price ELSE 0 END), 0) AS value,
+       COALESCE(SUM(CASE WHEN i.stock_quantity > 0 AND c.purchase_price IS NULL THEN 1 ELSE 0 END), 0) AS missing,
+       COALESCE(SUM(CASE WHEN i.stock_quantity <= 0 OR (i.stock_alert_threshold IS NOT NULL AND i.stock_quantity <= i.stock_alert_threshold) THEN 1 ELSE 0 END), 0) AS restock
+     FROM item i LEFT JOIN item_cost c ON c.item_id = i.id
+     WHERE i.company_id = ? AND i.is_stock_tracked = 1 AND i.is_archived = 0`,
+    [actor.companyId],
+  );
+  const r = rows[0]!;
+  return { value: num(r, 'value'), tracked: num(r, 'tracked'), missingPrice: num(r, 'missing'), toRestock: num(r, 'restock') };
 }
 
 // ---------------------------------------------------------------------------

@@ -19,7 +19,7 @@ import { useCustomer, usePaymentMethods } from '../../data/catalog';
 import { useOpenFiscalYear } from '../../data/queries';
 import { refreshSales, useSale } from '../../data/sales';
 import { CatalogBrowser } from '../../features/sale/CatalogBrowser';
-import { cartFromSale, cartReducer, cartTotals, emptyCart, toCorrectionInput, toSaleInput } from '../../features/sale/cart';
+import { cartFromSale, cartReducer, cartTotals, emptyCart, quantityOf, toCorrectionInput, toSaleInput } from '../../features/sale/cart';
 import { CartLineRow, CustomerPicker, PaymentPicker } from '../../features/sale/components';
 import { fill, texts } from '../../i18n';
 import { toDisplayError } from '../../lib/errors';
@@ -181,11 +181,22 @@ function SaleEntry({ startType, original, initialCustomer = null }: { startType:
               {t.tapToAdd}
             </AppText>
           ) : (
-            <Button label={`${t.continue} · ${countLabel} · ${formatFCFA(totals.linesTotal)}`} icon="arrow-forward" onPress={() => setStep('checkout')} block size="lg" />
+            <>
+              {/* Mauvais toucher : on repart de zéro sans quitter le catalogue (nouvelle vente seulement). */}
+              {original ? null : (
+                <Button label={t.clearAll} icon="remove-shopping-cart" variant="text" size="sm" onPress={() => dispatch({ type: 'clear' })} style={{ alignSelf: 'center' }} />
+              )}
+              <Button label={`${t.continue} · ${countLabel} · ${formatFCFA(totals.linesTotal)}`} icon="arrow-forward" onPress={() => setStep('checkout')} block size="lg" />
+            </>
           )
         }
       >
-        <CatalogBrowser initialType={startType} cart={cart} onAdd={(item) => dispatch({ type: 'add', item })} />
+        <CatalogBrowser
+          initialType={startType}
+          cart={cart}
+          onAdd={(item) => dispatch({ type: 'add', item })}
+          onRemoveOne={(item) => dispatch({ type: 'setQuantity', itemId: item.id, quantity: quantityOf(cart, item.id) - 1 })}
+        />
       </Page>
     );
   }

@@ -12,7 +12,7 @@ import { View } from 'react-native';
 import { refreshItems, useCategories, useItem, usePurchasePrices } from '../../data/catalog';
 import { fill, texts } from '../../i18n';
 import { toDisplayError } from '../../lib/errors';
-import { formatFCFA, formatPercent } from '../../lib/format';
+import { formatFCFA, formatNumber, formatPercent } from '../../lib/format';
 import { maxLength, required } from '../../lib/validation';
 import { useCore } from '../../providers/CoreProvider';
 import { useSignedIn } from '../../providers/SessionProvider';
@@ -224,7 +224,18 @@ function ArticleForm({ type, item, purchasePrice: initialPurchasePrice = null }:
       <Card>
         <View style={{ gap: SPACE['2xs'] }}>
           <ListRow icon="photo-camera" title={k.photo} right={<Badge label={texts.common.comingSoon} icon="schedule" />} onPress={showComingSoon} />
-          {isProduct ? <ListRow icon="inventory" title={k.stock} subtitle={k.stockDetail} right={<Badge label={texts.common.comingSoon} icon="schedule" />} onPress={showComingSoon} /> : null}
+          {isProduct && isBoss ? (
+            item ? (
+              <ListRow
+                icon="inventory"
+                title={k.stock}
+                subtitle={item.isStockTracked ? fill(texts.stock.quantity, { count: formatNumber(item.stockQuantity) }) : k.stockDetail}
+                onPress={() => router.push({ pathname: '/stock-article', params: { id: item.id } })}
+              />
+            ) : (
+              <ListRow icon="inventory" title={k.stock} subtitle={k.stockAfterSave} />
+            )
+          ) : null}
         </View>
       </Card>
 

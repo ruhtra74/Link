@@ -28,8 +28,11 @@ import type { CartLine } from './cart';
 
 const t = texts.sale;
 
-/** Tuile du catalogue : toucher = +1. Déjà dans le panier : style « sélectionné » et quantité. */
-export function ItemTile({ item, quantity, onPress }: { item: Item; quantity: number; onPress: () => void }) {
+/**
+ * Tuile du catalogue : toucher = +1. Déjà dans le panier : style « sélectionné », quantité et
+ * bouton « − » (retire un ; à 1, désélectionne l'article) pour corriger un mauvais toucher.
+ */
+export function ItemTile({ item, quantity, onPress, onDecrease }: { item: Item; quantity: number; onPress: () => void; onDecrease?: () => void }) {
   const c = useColors();
   const selected = quantity > 0;
   return (
@@ -58,13 +61,32 @@ export function ItemTile({ item, quantity, onPress }: { item: Item; quantity: nu
             ×{quantity}
           </AppText>
         ) : null}
+        {selected && onDecrease ? (
+          <Pressable
+            onPress={onDecrease}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={`${t.decrease} : ${item.name}`}
+            android_ripple={{ color: `${c.actionInk}33`, borderless: true }}
+            style={[styles.tileMinus, { borderColor: c.onActionContainer }]}
+          >
+            <Icon name={quantity === 1 ? 'close' : 'remove'} size={18} rawColor={c.onActionContainer} />
+          </Pressable>
+        ) : null}
       </View>
       <AppText variant="titleMd" numberOfLines={2} style={{ color: selected ? c.onActionContainer : c.onSurface, flex: 1 }}>
         {item.name}
       </AppText>
-      <AppText variant="labelLg" style={{ color: selected ? c.onActionContainer : c.onSurfaceVariant }}>
-        {formatFCFA(item.referencePrice)}
-      </AppText>
+      <View style={styles.tileBottom}>
+        <AppText variant="labelLg" style={{ color: selected ? c.onActionContainer : c.onSurfaceVariant }}>
+          {formatFCFA(item.referencePrice)}
+        </AppText>
+        {item.isStockTracked ? (
+          <AppText variant="labelSm" style={{ color: item.stockQuantity <= 0 ? c.danger : selected ? c.onActionContainer : c.onSurfaceVariant }}>
+            {fill(texts.stock.quantity, { count: formatNumber(item.stockQuantity) })}
+          </AppText>
+        ) : null}
+      </View>
     </Pressable>
   );
 }
@@ -206,6 +228,8 @@ export function CustomerPicker({ value, onChange }: { value: Customer | null; on
 const styles = StyleSheet.create({
   tile: { flex: 1, minHeight: 112, borderRadius: RADIUS.lg, padding: SPACE.sm, gap: SPACE.xs, overflow: 'hidden' },
   tileTop: { flexDirection: 'row', alignItems: 'center', gap: SPACE['2xs'] },
+  tileMinus: { width: 30, height: 30, borderRadius: RADIUS.full, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', marginLeft: SPACE['2xs'] },
+  tileBottom: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: SPACE.xs, flexWrap: 'wrap' },
   lineTop: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs },
   lineBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.sm },
   stepper: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: RADIUS.full },

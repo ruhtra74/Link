@@ -6,7 +6,7 @@ import type { BurstTemplate, Item } from '@link/core';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { useBurstTemplates, useItemIndex } from '../../data/burst';
+import { useItemIndex, usePagedBurstTemplates } from '../../data/burst';
 import { usePaymentMethods } from '../../data/catalog';
 import { archivedItems, templateAmount, templateSummary } from '../../features/sale/burst';
 import { fill, texts } from '../../i18n';
@@ -19,13 +19,15 @@ import { Badge } from '../../ui/controls';
 import { Icon } from '../../ui/Icon';
 import { IconBubble } from '../../ui/IconBubble';
 import { EmptyState } from '../../ui/layout';
-import { ListSkeleton, QueryState } from '../../ui/loading';
+import { ListSkeleton } from '../../ui/loading';
 import { Page } from '../../ui/Page';
+import { PagedList } from '../../ui/PagedList';
 
 const b = texts.burst;
 
 export default function Rafales() {
-  const templates = useBurstTemplates();
+  const templates = usePagedBurstTemplates();
+  const hasTemplates = (templates.total.data ?? 0) > 0;
   const items = useItemIndex();
   const methods = usePaymentMethods(true);
   const create = () => router.push('/modele-rafale');
@@ -34,16 +36,19 @@ export default function Rafales() {
     <Page
       title={b.title}
       onBack={() => router.back()}
-      footer={templates.data?.length ? <Button label={b.newTemplate} icon="add" onPress={create} block size="lg" /> : undefined}
+      scrollRef={templates.scrollRef}
+      footer={hasTemplates ? <Button label={b.newTemplate} icon="add" onPress={create} block size="lg" /> : undefined}
     >
       <AppText variant="bodyMd" color="onSurfaceVariant">
         {b.intro}
       </AppText>
-      <QueryState query={templates} loading={<ListSkeleton rows={3} />}>
+      <PagedList
+        paged={templates}
+        loading={<ListSkeleton rows={3} />}
+        empty={<EmptyState icon="bolt" title={b.empty} detail={b.emptyDetail} action={<Button label={b.newTemplate} icon="add" variant="tonal" onPress={create} />} />}
+      >
         {(list) =>
-          list.length === 0 ? (
-            <EmptyState icon="bolt" title={b.empty} detail={b.emptyDetail} action={<Button label={b.newTemplate} icon="add" variant="tonal" onPress={create} />} />
-          ) : items.isPending ? (
+          items.isPending ? (
             <ListSkeleton rows={list.length} />
           ) : (
             <View style={{ gap: SPACE.sm }}>
@@ -53,7 +58,7 @@ export default function Rafales() {
             </View>
           )
         }
-      </QueryState>
+      </PagedList>
     </Page>
   );
 }

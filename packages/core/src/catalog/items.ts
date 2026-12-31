@@ -13,6 +13,7 @@ import type { SqlExecutor, SqlValue } from '../db/types';
 import { DomainError } from '../errors';
 import { requireBoss, requireBossDevice } from '../shared/permissions';
 import { setClause, toDb } from '../shared/sql';
+import { pageClause, type PageOptions } from '../shared/paging';
 import * as v from '../shared/validation';
 import { nextSeq } from '../sync/seq';
 import { assertCategoryAccepts, findCategory } from './categories';
@@ -145,7 +146,7 @@ export async function setItemArchived(ctx: CoreContext, actor: Actor, itemId: st
   return findItem(ctx.db, actor.companyId, itemId);
 }
 
-export interface ItemFilter {
+export interface ItemFilter extends PageOptions {
   type?: ItemType;
   categoryId?: string;
   favoritesOnly?: boolean;
@@ -153,21 +154,25 @@ export interface ItemFilter {
   search?: string;
   /** Inclure les articles archivés (gestion du catalogue). Par défaut : non (saisie). */
   includeArchived?: boolean;
+  /** Seulement les produits dont le stock est suivi (`true`) ou non suivi (`false`). */
+  stockTracked?: boolean;
+  /** Seulement les produits à réapprovisionner : stock à zéro, négatif, ou au seuil d'alerte. */
+  needsRestock?: boolean;
 }
 
-/** Articles, favoris d'abord puis par nom. Accessible à tous ; masque les informations réservées au boss. */
-export async function listItems(ctx: CoreContext, actor: Actor, filter: ItemFilter = {}): Promise<Item[]> {
+function itemConditions(actor: Actor, filter: ItemFilter): { where: string; params: SqlValue[] } {
   const search = filter.search?.trim() ? `%${filter.search.trim()}%` : null;
-  const { rows } = await ctx.db.execute(
-    `SELECT * FROM item
-     WHERE company_id = ?
+  const tracked = filter.stockTracked === undefined ? null : filter.stockTracked ? 1 : 0;
+  return {
+    where: `company_id = ?
        AND (? OR is_archived = 0)
        AND (? IS NULL OR type = ?)
        AND (? IS NULL OR category_id = ?)
        AND (? = 0 OR is_favorite = 1)
        AND (? IS NULL OR name LIKE ? OR internal_ref LIKE ?)
-     ORDER BY is_favorite DESC, name COLLATE NOCASE`,
-    [
+       AND (? IS NULL OR is_stock_tracked = ?)
+       AND (? = 0 OR stock_quantity <= 0 OR (stock_alert_threshold IS NOT NULL AND stock_quantity <= stock_alert_threshold))`,
+    params: [
       actor.companyId,
       filter.includeArchived ? 1 : 0,
       filter.type ?? null,
@@ -178,9 +183,26 @@ export async function listItems(ctx: CoreContext, actor: Actor, filter: ItemFilt
       search,
       search,
       search,
+      tracked,
+      tracked,
+      filter.needsRestock ? 1 : 0,
     ],
-  );
+  };
+}
+
+/** Articles, favoris d'abord puis par nom. Accessible à tous ; masque les informations réservées au boss. */
+export async function listItems(ctx: CoreContext, actor: Actor, filter: ItemFilter = {}): Promise<Item[]> {
+  const { where, params } = itemConditions(actor, filter);
+  const page = pageClause(filter);
+  const { rows } = await ctx.db.execute(`SELECT * FROM item WHERE ${where} ORDER BY is_favorite DESC, name COLLATE NOCASE${page.sql}`, [...params, ...page.params]);
   return rows.map((r) => forActor(actor, toItem(r)));
+}
+
+/** Nombre d'articles correspondant au filtre (sans pagination). */
+export async function countItems(ctx: CoreContext, actor: Actor, filter: ItemFilter = {}): Promise<number> {
+  const { where, params } = itemConditions(actor, filter);
+  const { rows } = await ctx.db.execute(`SELECT COUNT(*) AS n FROM item WHERE ${where}`, params);
+  return Number(rows[0]?.n ?? 0);
 }
 
 export async function getItem(ctx: CoreContext, actor: Actor, itemId: string): Promise<Item> {

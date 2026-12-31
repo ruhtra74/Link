@@ -17,6 +17,7 @@ import { MAX_QUANTITY } from '../sales/compute';
 import { cancelSale, createSale } from '../sales/sales';
 import type { Sale } from '../sales/types';
 import { num, str, strOrNull } from '../shared/sql';
+import { pageClause, type PageOptions } from '../shared/paging';
 import * as v from '../shared/validation';
 
 export interface BurstTemplateLine {
@@ -148,9 +149,15 @@ export async function getBurstTemplate(ctx: CoreContext, actor: Actor, templateI
 }
 
 /** Les modèles de l'utilisateur connecté, par nom. */
-export async function listBurstTemplates(ctx: CoreContext, actor: Actor): Promise<BurstTemplate[]> {
-  const { rows } = await ctx.db.execute('SELECT * FROM burst_template WHERE user_id = ? ORDER BY name COLLATE NOCASE', [actor.userId]);
+export async function listBurstTemplates(ctx: CoreContext, actor: Actor, options: PageOptions = {}): Promise<BurstTemplate[]> {
+  const page = pageClause(options);
+  const { rows } = await ctx.db.execute(`SELECT * FROM burst_template WHERE user_id = ? ORDER BY name COLLATE NOCASE${page.sql}`, [actor.userId, ...page.params]);
   return Promise.all(rows.map((r) => loadTemplate(ctx.db, r)));
+}
+
+export async function countBurstTemplates(ctx: CoreContext, actor: Actor): Promise<number> {
+  const { rows } = await ctx.db.execute('SELECT COUNT(*) AS n FROM burst_template WHERE user_id = ?', [actor.userId]);
+  return Number(rows[0]?.n ?? 0);
 }
 
 /**

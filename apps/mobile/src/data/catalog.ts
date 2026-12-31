@@ -3,6 +3,10 @@
  * après une modification.
  */
 import {
+  countCategories,
+  countCustomers,
+  countItems,
+  countPaymentMethods,
   getCustomer,
   getItem,
   getPurchasePrices,
@@ -16,6 +20,7 @@ import { keepPreviousData, useQuery, type QueryClient } from '@tanstack/react-qu
 
 import { useCore } from '../providers/CoreProvider';
 import { useSignedIn } from '../providers/SessionProvider';
+import { usePaged } from './paging';
 
 export const catalogKeys = {
   items: ['items'] as const,
@@ -74,6 +79,51 @@ export function useCustomer(id: string | undefined) {
   const ctx = useCore();
   const { actor } = useSignedIn();
   return useQuery({ queryKey: [...catalogKeys.customers, 'detail', id ?? ''], queryFn: () => getCustomer(ctx, actor, id!), enabled: !!id });
+}
+
+// ---------------------------------------------------------------------------
+// Listes par pages (écrans de gestion)
+// ---------------------------------------------------------------------------
+
+export function usePagedItems(filter: ItemFilter) {
+  const ctx = useCore();
+  const { actor } = useSignedIn();
+  return usePaged({
+    key: [...catalogKeys.items, 'paged', filter],
+    list: (limit, offset) => listItems(ctx, actor, { ...filter, limit, offset }),
+    count: () => countItems(ctx, actor, filter),
+  });
+}
+
+export function usePagedCategories(includeInactive: boolean) {
+  const ctx = useCore();
+  const { actor } = useSignedIn();
+  return usePaged({
+    key: [...catalogKeys.categories, 'paged', { includeInactive }],
+    list: (limit, offset) => listCategories(ctx, actor, { includeInactive, limit, offset }),
+    count: () => countCategories(ctx, actor, { includeInactive }),
+  });
+}
+
+export function usePagedPaymentMethods(includeInactive: boolean) {
+  const ctx = useCore();
+  const { actor } = useSignedIn();
+  return usePaged({
+    key: [...catalogKeys.paymentMethods, 'paged', { includeInactive }],
+    list: (limit, offset) => listPaymentMethods(ctx, actor, { includeInactive, limit, offset }),
+    count: () => countPaymentMethods(ctx, actor, { includeInactive }),
+  });
+}
+
+export function usePagedCustomers(query: string) {
+  const ctx = useCore();
+  const { actor } = useSignedIn();
+  const q = query.trim();
+  return usePaged({
+    key: [...catalogKeys.customers, 'paged', q],
+    list: (limit, offset) => searchCustomers(ctx, actor, q, limit, offset),
+    count: () => countCustomers(ctx, actor, q),
+  });
 }
 
 /** Après la création ou la modification d'un article. */

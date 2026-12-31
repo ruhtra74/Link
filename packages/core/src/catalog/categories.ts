@@ -11,6 +11,7 @@ import { setClause, toDb } from '../shared/sql';
 import * as v from '../shared/validation';
 import { nextSeq } from '../sync/seq';
 import { toCategory, type Category, type CategoryScope, type ItemType } from './types';
+import { pageClause, type PageOptions } from '../shared/paging';
 
 const SCOPES = ['PRODUCT', 'SERVICE', 'BOTH'] as const;
 
@@ -79,10 +80,16 @@ export async function updateCategory(
 }
 
 /** Catégories, par nom. Les inactives sont exclues par défaut (saisie) ; le boss peut les inclure (gestion). */
-export async function listCategories(ctx: CoreContext, actor: Actor, options: { includeInactive?: boolean } = {}): Promise<Category[]> {
+export async function listCategories(ctx: CoreContext, actor: Actor, options: { includeInactive?: boolean } & PageOptions = {}): Promise<Category[]> {
+  const page = pageClause(options);
   const { rows } = await ctx.db.execute(
-    `SELECT * FROM category WHERE company_id = ? AND (? OR is_active = 1) ORDER BY name COLLATE NOCASE`,
-    [actor.companyId, options.includeInactive ? 1 : 0],
+    `SELECT * FROM category WHERE company_id = ? AND (? OR is_active = 1) ORDER BY name COLLATE NOCASE${page.sql}`,
+    [actor.companyId, options.includeInactive ? 1 : 0, ...page.params],
   );
   return rows.map(toCategory);
+}
+
+export async function countCategories(ctx: CoreContext, actor: Actor, options: { includeInactive?: boolean } = {}): Promise<number> {
+  const { rows } = await ctx.db.execute(`SELECT COUNT(*) AS n FROM category WHERE company_id = ? AND (? OR is_active = 1)`, [actor.companyId, options.includeInactive ? 1 : 0]);
+  return Number(rows[0]?.n ?? 0);
 }

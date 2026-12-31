@@ -1,15 +1,15 @@
 /**
- * Produits ou services : recherche, filtres (favoris, catégorie, archivés), ajout.
- * Les favoris sont en tête (ils le seront aussi à la vente).
+ * Produits ou services : recherche, filtres (favoris, catégorie, archivés), ajout. Liste par pages
+ * de 10 (lue page par page dans la base). Les favoris sont en tête (ils le seront aussi à la vente).
  */
 import type { Item, ItemFilter, ItemType } from '@link/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { useCategories, useItems } from '../../../data/catalog';
-import { texts } from '../../../i18n';
-import { formatFCFA } from '../../../lib/format';
+import { useCategories, usePagedItems } from '../../../data/catalog';
+import { fill, texts } from '../../../i18n';
+import { formatFCFA, formatNumber } from '../../../lib/format';
 import { SPACE } from '../../../theme/tokens';
 import { AppText } from '../../../ui/AppText';
 import { Button } from '../../../ui/Button';
@@ -17,8 +17,8 @@ import { Card } from '../../../ui/Card';
 import { Badge, Chip } from '../../../ui/controls';
 import { Icon } from '../../../ui/Icon';
 import { EmptyState, ListRow } from '../../../ui/layout';
-import { ListSkeleton, QueryState } from '../../../ui/loading';
 import { Page } from '../../../ui/Page';
+import { PagedList } from '../../../ui/PagedList';
 import { SearchField } from '../../../ui/SearchField';
 
 export default function Articles() {
@@ -31,7 +31,7 @@ export default function Articles() {
   const [showArchived, setShowArchived] = useState(false);
 
   const filter: ItemFilter = { type, search: search.trim() || undefined, favoritesOnly, categoryId, includeArchived: showArchived };
-  const items = useItems(filter);
+  const items = usePagedItems(filter);
   const categories = (useCategories().data ?? []).filter((c) => c.appliesTo === 'BOTH' || c.appliesTo === type);
   const categoryName = (id: string | null) => categories.find((c) => c.id === id)?.name;
   const filtered = !!search.trim() || favoritesOnly || !!categoryId;
@@ -41,6 +41,7 @@ export default function Articles() {
     <Page
       title={isProduct ? k.products : k.services}
       onBack={() => router.back()}
+      scrollRef={items.scrollRef}
       footer={<Button label={isProduct ? k.newProduct : k.newService} icon="add" onPress={openNew} block size="lg" />}
     >
       <SearchField value={search} onChangeText={setSearch} placeholder={isProduct ? k.searchProducts : k.searchServices} />
@@ -53,35 +54,33 @@ export default function Articles() {
         <Chip label={k.archived} selected={showArchived} onPress={() => setShowArchived((a) => !a)} />
       </View>
 
-      <QueryState query={items} loading={<ListSkeleton />}>
-        {(list) =>
-          list.length === 0 ? (
-            filtered ? (
-              <EmptyState icon="search-off" title={k.noResult} detail={k.noResultDetail} />
-            ) : (
-              <EmptyState
-                icon={isProduct ? 'inventory-2' : 'home-repair-service'}
-                title={isProduct ? k.emptyProducts : k.emptyServices}
-                detail={k.emptyDetail}
-              />
-            )
+      <PagedList
+        paged={items}
+        empty={
+          filtered ? (
+            <EmptyState icon="search-off" title={k.noResult} detail={k.noResultDetail} />
           ) : (
-            <Card>
-              <View style={{ gap: SPACE['2xs'] }}>
-                {list.map((item) => (
-                  <ItemRow key={item.id} item={item} categoryName={categoryName(item.categoryId)} />
-                ))}
-              </View>
-            </Card>
+            <EmptyState icon={isProduct ? 'inventory-2' : 'home-repair-service'} title={isProduct ? k.emptyProducts : k.emptyServices} detail={k.emptyDetail} />
           )
         }
-      </QueryState>
+      >
+        {(list) => (
+          <Card>
+            <View style={{ gap: SPACE['2xs'] }}>
+              {list.map((item) => (
+                <ItemRow key={item.id} item={item} categoryName={categoryName(item.categoryId)} />
+              ))}
+            </View>
+          </Card>
+        )}
+      </PagedList>
     </Page>
   );
 }
 
 function ItemRow({ item, categoryName }: { item: Item; categoryName?: string }) {
-  const details = [categoryName, item.internalRef, item.durationMinutes ? `${item.durationMinutes} min` : null].filter(Boolean).join(' · ');
+  const stock = item.isStockTracked ? fill(texts.stock.quantity, { count: formatNumber(item.stockQuantity) }) : null;
+  const details = [categoryName, item.internalRef, item.durationMinutes ? `${item.durationMinutes} min` : null, stock].filter(Boolean).join(' · ');
   return (
     <ListRow
       icon={item.type === 'PRODUCT' ? 'inventory-2' : 'content-cut'}

@@ -58,8 +58,9 @@ export {
 
 // Catalogue, modes de paiement, clients
 export * from './catalog/types';
-export { createCategory, listCategories, updateCategory } from './catalog/categories';
+export { countCategories, createCategory, listCategories, updateCategory } from './catalog/categories';
 export {
+  countItems,
   createProduct,
   createService,
   getItem,
@@ -73,9 +74,10 @@ export {
   type ProductInput,
   type ServiceInput,
 } from './catalog/items';
-export { createPaymentMethod, listPaymentMethods, updatePaymentMethod } from './catalog/payment-methods';
-export { createCustomer, getCustomer, searchCustomers, updateCustomer } from './catalog/customers';
+export { countPaymentMethods, createPaymentMethod, listPaymentMethods, updatePaymentMethod } from './catalog/payment-methods';
+export { countCustomers, createCustomer, getCustomer, searchCustomers, updateCustomer } from './catalog/customers';
 export { MAX_AMOUNT } from './shared/validation';
+export type { PageOptions } from './shared/paging';
 
 // Ventes
 export * from './sales/types';
@@ -98,6 +100,8 @@ export {
 // Stock et alertes
 export {
   computeStock,
+  countStockMovements,
+  getStockSummary,
   disableStockTracking,
   enableStockTracking,
   getDisplayedStock,
@@ -108,12 +112,14 @@ export {
   recordStockLoss,
   setStockAlertThreshold,
   type StockMovement,
+  type StockSummary,
   type StockMovementType,
 } from './stock/stock';
-export { listAlerts, markAlertRead, type Alert, type AlertType } from './alerts/alerts';
+export { countAlerts, listAlerts, markAlertRead, type Alert, type AlertType } from './alerts/alerts';
 
 // Mode rafale
 export {
+  countBurstTemplates,
   createBurstTemplate,
   deleteBurstTemplate,
   getBurstTemplate,

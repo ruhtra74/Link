@@ -1,12 +1,14 @@
 /**
  * Dashboard — aperçu de la maquette avec des données d'exemple.
- * Les vraies données (indicateurs du cœur métier) arrivent à l'étape 2.9.
+ * Les vraies données (indicateurs du cœur métier) arrivent à l'étape 2.9 ; les alertes sont réelles (2.7).
  */
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useOpenFiscalYear } from '../../../data/queries';
+import { useLatestUnreadAlerts, useUnreadAlertCount } from '../../../data/stock';
+import { AlertRow } from '../../../features/stock/AlertRow';
 import { fill, texts } from '../../../i18n';
 import { formatFCFA, formatPercent } from '../../../lib/format';
 import { useGreeting } from '../../../lib/useGreeting';
@@ -18,7 +20,7 @@ import { Button } from '../../../ui/Button';
 import { Card } from '../../../ui/Card';
 import { Badge, Chip } from '../../../ui/controls';
 import { Icon, type IconName } from '../../../ui/Icon';
-import { IconBubble, ListRow, Screen, SectionHeader, showComingSoon } from '../../../ui/layout';
+import { IconBubble, Screen, SectionHeader, showComingSoon } from '../../../ui/layout';
 import { Deferred, ScreenSkeleton } from '../../../ui/loading';
 
 const DEMO = { revenue: 148_500, products: 84_200, services: 64_300 };
@@ -95,14 +97,31 @@ function Dashboard() {
         </View>
       </Card>
 
-      <SectionHeader title={texts.dashboard.alerts} count={1} countTone="warning" action={{ label: texts.common.seeAll, onPress: showComingSoon }} />
-      <Card>
-        <View style={{ gap: SPACE.sm }}>
-          <ListRow icon="warning-amber" status="warning" title="Stock bas : Shampoing 250 ml" subtitle="Reste 3 unités (seuil : 5)" />
-          <Button label="Réapprovisionner" icon="add-shopping-cart" variant="tonal" size="sm" onPress={showComingSoon} style={{ alignSelf: 'flex-end' }} />
-        </View>
-      </Card>
+      <DashboardAlerts />
     </Screen>
+  );
+}
+
+/** Alertes non lues (3 au plus), « Voir tout » vers l'écran des alertes. */
+function DashboardAlerts() {
+  const unread = useLatestUnreadAlerts(3).data ?? [];
+  const unreadCount = useUnreadAlertCount().data ?? 0;
+  return (
+    <>
+      <SectionHeader title={texts.dashboard.alerts} count={unreadCount} countTone="warning" action={{ label: texts.common.seeAll, onPress: () => router.push('/alertes') }} />
+      <Card style={unread.length ? { paddingVertical: SPACE.xs } : undefined}>
+        {unread.length === 0 ? (
+          <View style={[styles.row, { gap: SPACE.sm }]}>
+            <Icon name="notifications-none" color="onSurfaceVariant" />
+            <AppText variant="bodyMd" color="onSurfaceVariant">
+              {texts.alerts.none}
+            </AppText>
+          </View>
+        ) : (
+          unread.map((alert, i) => <AlertRow key={alert.id} alert={alert} first={i === 0} />)
+        )}
+      </Card>
+    </>
   );
 }
 

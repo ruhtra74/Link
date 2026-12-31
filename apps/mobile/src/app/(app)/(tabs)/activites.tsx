@@ -1,12 +1,14 @@
 /**
  * Activités — raccourcis de gestion (maquette « Gestion & Services »).
- * Catalogue, clients et modes de paiement : 2.3 ; historique des ventes : 2.5 ; rafale : 2.6. Dépenses : 2.8 ;
+ * Catalogue, clients et modes de paiement : 2.3 ; historique des ventes : 2.5 ; rafale : 2.6 ; stock : 2.7. Dépenses : 2.8 ;
  * Employés en phase 3.
  */
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { texts } from '../../../i18n';
+import { useCompany } from '../../../data/queries';
+import { useStockSummary } from '../../../data/stock';
+import { fill, texts } from '../../../i18n';
 import { formatFCFA } from '../../../lib/format';
 import { useColors } from '../../../theme/ThemeProvider';
 import { RADIUS, SPACE } from '../../../theme/tokens';
@@ -15,7 +17,7 @@ import { Button } from '../../../ui/Button';
 import { Card } from '../../../ui/Card';
 import { Icon } from '../../../ui/Icon';
 import { HubCard, IconBubble, PageTitle, Screen, SectionHeader, showComingSoon } from '../../../ui/layout';
-import { Deferred, ScreenSkeleton } from '../../../ui/loading';
+import { Deferred, ScreenSkeleton, Skeleton } from '../../../ui/loading';
 
 /** Squelette affiché le temps de construire l'écran (premier passage sur l'onglet). */
 export default function ActivitesScreen() {
@@ -60,6 +62,7 @@ function Activites() {
       <SectionHeader title={a.hubs} />
       <View style={{ gap: SPACE.sm }}>
         <HubCard icon="inventory-2" title={a.products} description={a.productsDetail} onPress={() => router.push('/articles/produits')} />
+        <HubCard icon="inventory" title={a.stock} description={a.stockDetail} onPress={() => router.push('/stock')} />
         <HubCard icon="category" title={a.categories} description={a.categoriesDetail} onPress={() => router.push('/categories')} />
         <HubCard icon="home-repair-service" title={a.services} description={a.servicesDetail} onPress={() => router.push('/articles/services')} />
         <HubCard icon="history" title={a.sales} description={a.salesDetail} onPress={() => router.push('/ventes')} />
@@ -70,19 +73,46 @@ function Activites() {
         <HubCard icon="badge" title={a.employees} description={a.employeesDetail} comingSoon />
       </View>
 
-      {/* Indicateur : carte neutre, chiffre mis en avant par la typographie (non cliquable). */}
-      <Card>
-        <View style={[styles.row, { alignItems: 'center' }]}>
-          <IconBubble name="savings" tone="neutral" />
-          <View style={{ flex: 1 }}>
-            <AppText variant="overline" color="onSurfaceVariant">
-              {a.stockValue.toUpperCase()}
-            </AppText>
-            <AppText variant="headlineMd">{formatFCFA(243_500)}</AppText>
-          </View>
-        </View>
-      </Card>
+      <StockValueCard />
     </Screen>
+  );
+}
+
+/** Valeur du stock (prix d'achat des produits suivis) ; ouvre l'écran Stock. */
+function StockValueCard() {
+  const a = texts.activities;
+  const company = useCompany();
+  const enabled = company.data?.stockEnabled;
+  const stock = useStockSummary(enabled === true);
+  const summary = stock.data;
+  return (
+    <Card onPress={() => router.push('/stock')} accessibilityLabel={a.stockValue}>
+      <View style={[styles.row, { alignItems: 'center' }]}>
+        <IconBubble name="savings" tone="neutral" />
+        <View style={{ flex: 1, gap: 2 }}>
+          <AppText variant="overline" color="onSurfaceVariant">
+            {a.stockValue.toUpperCase()}
+          </AppText>
+          {enabled === false ? (
+            <AppText variant="bodyMd" color="onSurfaceVariant">
+              {texts.stock.disabledTitle}
+            </AppText>
+          ) : summary ? (
+            <>
+              <AppText variant="headlineMd">{formatFCFA(summary.value)}</AppText>
+              {summary.toRestock > 0 ? (
+                <AppText variant="bodySm" color="warning">
+                  {fill(summary.toRestock > 1 ? a.toRestockPlural : a.toRestock, { count: summary.toRestock })}
+                </AppText>
+              ) : null}
+            </>
+          ) : (
+            <Skeleton width={120} height={28} />
+          )}
+        </View>
+        <Icon name="chevron-right" color="actionInk" />
+      </View>
+    </Card>
   );
 }
 

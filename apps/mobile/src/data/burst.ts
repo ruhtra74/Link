@@ -1,21 +1,26 @@
 /** Modèles de rafale de l'utilisateur connecté (réglages locaux à ce téléphone). */
-import { getBurstTemplate, listBurstTemplates, type Item } from '@link/core';
+import { countBurstTemplates, getBurstTemplate, listBurstTemplates, type Item } from '@link/core';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
 import { useCore } from '../providers/CoreProvider';
 import { useSignedIn } from '../providers/SessionProvider';
 import { useItems } from './catalog';
+import { usePaged } from './paging';
 
 export const burstKeys = {
   all: ['burst-templates'] as const,
   detail: (id: string) => ['burst-templates', id] as const,
 };
 
-export function useBurstTemplates() {
+export function usePagedBurstTemplates() {
   const ctx = useCore();
   const { actor } = useSignedIn();
-  return useQuery({ queryKey: burstKeys.all, queryFn: () => listBurstTemplates(ctx, actor) });
+  return usePaged({
+    key: [...burstKeys.all, 'paged'],
+    list: (limit, offset) => listBurstTemplates(ctx, actor, { limit, offset }),
+    count: () => countBurstTemplates(ctx, actor),
+  });
 }
 
 export function useBurstTemplate(id: string | undefined) {

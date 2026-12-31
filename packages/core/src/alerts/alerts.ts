@@ -6,6 +6,7 @@ import { toIso, type Actor, type CoreContext } from '../context';
 import type { Row, SqlExecutor } from '../db/types';
 import { DomainError } from '../errors';
 import { requireBoss } from '../shared/permissions';
+import { pageClause, type PageOptions } from '../shared/paging';
 import { str, strOrNull } from '../shared/sql';
 
 export type AlertType = 'LOW_STOCK' | 'NEGATIVE_STOCK' | 'STALE_SYNC' | 'CANCELLED_SALE';
@@ -48,13 +49,21 @@ export async function raiseAlert(
 }
 
 /** Alertes, les plus récentes d'abord (boss seulement). */
-export async function listAlerts(ctx: CoreContext, actor: Actor, options: { unreadOnly?: boolean } = {}): Promise<Alert[]> {
+export async function listAlerts(ctx: CoreContext, actor: Actor, options: { unreadOnly?: boolean } & PageOptions = {}): Promise<Alert[]> {
   requireBoss(actor);
+  const page = pageClause(options);
   const { rows } = await ctx.db.execute(
-    `SELECT * FROM alert WHERE company_id = ? AND (? = 0 OR read_at IS NULL) ORDER BY created_at DESC, id DESC`,
-    [actor.companyId, options.unreadOnly ? 1 : 0],
+    `SELECT * FROM alert WHERE company_id = ? AND (? = 0 OR read_at IS NULL) ORDER BY created_at DESC, id DESC${page.sql}`,
+    [actor.companyId, options.unreadOnly ? 1 : 0, ...page.params],
   );
   return rows.map(toAlert);
+}
+
+/** Nombre d'alertes (toutes, ou non lues seulement : compteur de la cloche). */
+export async function countAlerts(ctx: CoreContext, actor: Actor, options: { unreadOnly?: boolean } = {}): Promise<number> {
+  requireBoss(actor);
+  const { rows } = await ctx.db.execute(`SELECT COUNT(*) AS n FROM alert WHERE company_id = ? AND (? = 0 OR read_at IS NULL)`, [actor.companyId, options.unreadOnly ? 1 : 0]);
+  return Number(rows[0]?.n ?? 0);
 }
 
 export async function markAlertRead(ctx: CoreContext, actor: Actor, alertId: string): Promise<void> {

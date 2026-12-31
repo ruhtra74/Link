@@ -24,6 +24,7 @@ import { Badge, Chip, SegmentedControl } from '../../ui/controls';
 import { EmptyState } from '../../ui/layout';
 import { ErrorState, ListSkeleton } from '../../ui/loading';
 import { Page } from '../../ui/Page';
+import { Pager } from '../../ui/Pager';
 
 const h = texts.history;
 const countLabel = (count: number) => fill(count > 1 ? h.saleCountPlural : h.saleCount, { count });
@@ -135,23 +136,10 @@ export default function Ventes() {
               </View>
             );
           })}
-          {pageCount > 1 ? <Pager page={page} pageCount={pageCount} onChange={goTo} /> : null}
+          <Pager page={page} pageCount={pageCount} onChange={goTo} />
         </View>
       )}
     </Page>
-  );
-}
-
-/** « Précédente · Page 2 sur 7 · Suivante ». */
-function Pager({ page, pageCount, onChange }: { page: number; pageCount: number; onChange: (page: number) => void }) {
-  return (
-    <View style={styles.pager}>
-      <Button label={h.previous} icon="chevron-left" variant="outline" size="sm" onPress={() => onChange(page - 1)} disabled={page === 0} />
-      <AppText variant="labelLg" color="onSurfaceVariant" accessibilityLiveRegion="polite">
-        {fill(h.page, { page: page + 1, pages: pageCount })}
-      </AppText>
-      <Button label={h.next} icon="chevron-right" variant="outline" size="sm" onPress={() => onChange(page + 1)} disabled={page >= pageCount - 1} />
-    </View>
   );
 }
 
@@ -207,5 +195,4 @@ const styles = StyleSheet.create({
   dayHeader: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: SPACE.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, paddingVertical: SPACE.sm, paddingHorizontal: SPACE.md },
   time: { width: 44 },
-  pager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.sm },
 });

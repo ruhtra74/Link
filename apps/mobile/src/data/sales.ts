@@ -8,6 +8,7 @@ import { keepPreviousData, useQuery, type QueryClient } from '@tanstack/react-qu
 import { useCore } from '../providers/CoreProvider';
 import { useSignedIn } from '../providers/SessionProvider';
 import { catalogKeys } from './catalog';
+import { PAGE_SIZE } from './paging';
 
 export const salesKeys = {
   all: ['sales'] as const,
@@ -17,7 +18,8 @@ export const salesKeys = {
   detail: (id: string) => ['sales', 'detail', id] as const,
 };
 
-export const HISTORY_PAGE_SIZE = 10;
+/** Même taille de page que les autres listes. */
+export const HISTORY_PAGE_SIZE = PAGE_SIZE;
 
 /** Une page de l'historique (`page` commence à 0). Pendant le changement de page, la précédente reste affichée. */
 export function useSalesPage(filter: SaleFilter, page: number) {
@@ -67,10 +69,13 @@ export function useSale(id: string | undefined) {
   return useQuery({ queryKey: salesKeys.detail(id ?? ''), queryFn: () => getSale(ctx, actor, id!), enabled: !!id });
 }
 
-/** Après une vente, une correction ou une annulation : historique, tableau de bord, stock des articles. */
+/** Après une vente, une correction ou une annulation : historique, tableau de bord, stock et alertes. */
 export const refreshSales = (client: QueryClient) =>
   Promise.all([
     client.invalidateQueries({ queryKey: salesKeys.all }),
     client.invalidateQueries({ queryKey: ['dashboard'] }),
     client.invalidateQueries({ queryKey: catalogKeys.items }),
+    // Une vente peut faire passer un produit en stock bas (nouvelle alerte) ou changer ses mouvements.
+    client.invalidateQueries({ queryKey: ['alerts'] }),
+    client.invalidateQueries({ queryKey: ['stock-movements'] }),
   ]);

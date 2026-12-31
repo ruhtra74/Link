@@ -63,13 +63,20 @@ export async function updateCustomer(
 }
 
 /** Recherche par nom ou téléphone, pour choisir un client pendant la saisie. */
-export async function searchCustomers(ctx: CoreContext, actor: Actor, query = '', limit = 30): Promise<Customer[]> {
+export async function searchCustomers(ctx: CoreContext, actor: Actor, query = '', limit = 30, offset = 0): Promise<Customer[]> {
   const q = query.trim() ? `%${query.trim()}%` : null;
   const { rows } = await ctx.db.execute(
-    `SELECT * FROM customer WHERE company_id = ? AND (? IS NULL OR name LIKE ? OR phone LIKE ?) ORDER BY name COLLATE NOCASE LIMIT ?`,
-    [actor.companyId, q, q, q, limit],
+    `SELECT * FROM customer WHERE company_id = ? AND (? IS NULL OR name LIKE ? OR phone LIKE ?) ORDER BY name COLLATE NOCASE LIMIT ? OFFSET ?`,
+    [actor.companyId, q, q, q, limit, offset],
   );
   return rows.map(toCustomer);
+}
+
+/** Nombre de clients correspondant à la recherche (nom ou téléphone). */
+export async function countCustomers(ctx: CoreContext, actor: Actor, query = ''): Promise<number> {
+  const q = query.trim() ? `%${query.trim()}%` : null;
+  const { rows } = await ctx.db.execute(`SELECT COUNT(*) AS n FROM customer WHERE company_id = ? AND (? IS NULL OR name LIKE ? OR phone LIKE ?)`, [actor.companyId, q, q, q]);
+  return Number(rows[0]?.n ?? 0);
 }
 
 export async function getCustomer(ctx: CoreContext, actor: Actor, id: string): Promise<Customer> {

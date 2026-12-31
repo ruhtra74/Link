@@ -11,6 +11,7 @@ import { setClause, toDb } from '../shared/sql';
 import * as v from '../shared/validation';
 import { nextSeq } from '../sync/seq';
 import { toPaymentMethod, type PaymentMethod } from './types';
+import { pageClause, type PageOptions } from '../shared/paging';
 
 export async function findPaymentMethod(tx: SqlExecutor, companyId: string, id: string): Promise<PaymentMethod> {
   const { rows } = await tx.execute('SELECT * FROM payment_method WHERE id = ? AND company_id = ?', [id, companyId]);
@@ -61,10 +62,16 @@ export async function updatePaymentMethod(
 }
 
 /** Modes de paiement, par nom. Les inactifs sont exclus par défaut (saisie). */
-export async function listPaymentMethods(ctx: CoreContext, actor: Actor, options: { includeInactive?: boolean } = {}): Promise<PaymentMethod[]> {
+export async function listPaymentMethods(ctx: CoreContext, actor: Actor, options: { includeInactive?: boolean } & PageOptions = {}): Promise<PaymentMethod[]> {
+  const page = pageClause(options);
   const { rows } = await ctx.db.execute(
-    `SELECT * FROM payment_method WHERE company_id = ? AND (? OR is_active = 1) ORDER BY name COLLATE NOCASE`,
-    [actor.companyId, options.includeInactive ? 1 : 0],
+    `SELECT * FROM payment_method WHERE company_id = ? AND (? OR is_active = 1) ORDER BY name COLLATE NOCASE${page.sql}`,
+    [actor.companyId, options.includeInactive ? 1 : 0, ...page.params],
   );
   return rows.map(toPaymentMethod);
+}
+
+export async function countPaymentMethods(ctx: CoreContext, actor: Actor, options: { includeInactive?: boolean } = {}): Promise<number> {
+  const { rows } = await ctx.db.execute(`SELECT COUNT(*) AS n FROM payment_method WHERE company_id = ? AND (? OR is_active = 1)`, [actor.companyId, options.includeInactive ? 1 : 0]);
+  return Number(rows[0]?.n ?? 0);
 }
