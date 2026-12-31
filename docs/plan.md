@@ -51,7 +51,7 @@ Fin de phase 2 : confier l'application à un vrai commerce (pilote) pendant la p
   - Mode d'affichage Clair / Sombre / Auto.
   - La couleur d'accentuation est un réglage de l'entreprise (diffusé aux employés en phase 3) ; le mode d'affichage est propre à chaque téléphone.
 - **Couleurs** : système à 5 rôles (neutres, action, mise en avant, statuts, marque), décrit dans [`design/couleurs.md`](design/couleurs.md).
-- **Connexion** : un téléphone = un utilisateur, seul le mot de passe est demandé. Il est redemandé après un délai d'inactivité réglé sur chaque téléphone (1 min, 5 min, 15 min ou 1 h ; 5 min par défaut), y compris si Android a fermé l'application entre-temps.
+- **Connexion** : un téléphone = un utilisateur, seul le mot de passe est demandé. Il est redemandé après un délai d'inactivité réglé sur chaque téléphone (1 min, 5 min, 15 min ou 1 h ; 5 min par défaut), y compris si Android a fermé l'application entre-temps. Le verrouillage se pose par-dessus l'application : après le mot de passe, on reprend là où on en était (rafale, panier, formulaire).
 - **Fenêtres** : toujours celles de l'application (dialogue, confirmation, message bref), jamais les fenêtres natives d'Android.
 - **« + Vente » et « + Service »** sont deux entrées distinctes : la première présente d'abord les produits, la seconde d'abord les services. Chacune propose un lien pour ajouter l'autre type, dans la même opération. Le mode rafale est accessible depuis les deux, et ses modèles peuvent mélanger produits et services.
 
@@ -68,7 +68,7 @@ Expo Router (navigation), TanStack Query (données à l'écran), `StyleSheet` av
 | 2.3 ✅ | Catalogue (Activités) | Produits, services, catégories, prix d'achat, favoris, archivage ; modes de paiement ; clients |
 | 2.4 ✅ | Saisie : « + Vente » et « + Service » | Favoris, recherche, panier mixte, prix négociable, ajustement du total, client, mode de paiement, note |
 | 2.5 ✅ | Historique et corrections | Liste filtrable, détail, correction avec motif, annulation |
-| 2.6 | Mode rafale | Modèles mixtes, gros bouton, compteur, « annuler la dernière vente », client facultatif |
+| 2.6 ✅ | Mode rafale | Modèles mixtes, gros bouton, compteur, « annuler la dernière vente », client facultatif |
 | 2.7 | Stock et alertes | Activation, entrées, pertes, comptages, mouvements, valeur du stock ; écran des alertes (cloche), « Réapprovisionner » |
 | 2.8 | Dépenses et exercices | Dépenses (Activités) ; exercices dans Paramètres (en cours, « Clôturer et ouvrir », historique) |
 | 2.9 | Dashboard | Périodes, carte du chiffre d'affaires, actions rapides, synchroniser, alertes, meilleurs articles, activité récente, bénéfice indicatif |
