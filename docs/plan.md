@@ -69,7 +69,7 @@ Expo Router (navigation), TanStack Query (données à l'écran), `StyleSheet` av
 | 2.4 ✅ | Saisie : « + Vente » et « + Service » | Favoris, recherche, panier mixte, prix négociable, ajustement du total, client, mode de paiement, note |
 | 2.5 ✅ | Historique et corrections | Liste filtrable, détail, correction avec motif, annulation |
 | 2.6 ✅ | Mode rafale | Modèles mixtes, gros bouton, compteur, « annuler la dernière vente », client facultatif |
-| 2.7 | Stock et alertes | Activation, entrées, pertes, comptages, mouvements, valeur du stock ; écran des alertes (cloche), « Réapprovisionner » |
+| 2.7 ✅ | Stock et alertes | Activation, entrées, pertes, comptages, mouvements, valeur du stock ; écran des alertes (cloche), « Réapprovisionner » |
 | 2.8 | Dépenses et exercices | Dépenses (Activités) ; exercices dans Paramètres (en cours, « Clôturer et ouvrir », historique) |
 | 2.9 | Dashboard | Périodes, carte du chiffre d'affaires, actions rapides, synchroniser, alertes, meilleurs articles, activité récente, bénéfice indicatif |
 | 2.10 | Paramètres et pilote | Entreprise, couleur d'accentuation et mode d'affichage (aperçu immédiat), mot de passe, journal d'audit, APK de démonstration |
@@ -91,3 +91,4 @@ Expo Router (navigation), TanStack Query (données à l'écran), `StyleSheet` av
 - Pas de devis, d'interventions, de plannings ni de commissions, ni d'export FEC : hors conception.
 - Ajouts absents de la maquette, dans Activités : historique des ventes, dépenses, clients, modes de paiement, modèles de rafale.
 - « Valeur du stock » (stock × prix d'achat) ajoutée, sans variation mensuelle.
+- Listes longues par pages (10 éléments, lus en base page par page) : historique, catalogue, catégories, modes de paiement, clients, alertes, modèles de rafale, stock.
