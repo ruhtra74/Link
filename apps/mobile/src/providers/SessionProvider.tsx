@@ -2,8 +2,11 @@
  * Session de la personne connectée, avec verrouillage après inactivité (un téléphone = un
  * utilisateur) :
  * - chaque toucher et chaque frappe au clavier comptent comme une activité ;
- * - au retour au premier plan, ou toutes les 15 s pendant l'utilisation, la session se ferme si
- *   le délai choisi est écoulé depuis la dernière activité ;
+ * - au retour au premier plan, ou toutes les 15 s pendant l'utilisation, la session se VERROUILLE
+ *   si le délai choisi est écoulé depuis la dernière activité : elle reste ouverte en mémoire et
+ *   l'écran de verrouillage se pose par-dessus l'application. Les écrans ouverts (rafale, panier,
+ *   formulaire) gardent leur état ; le mot de passe les rend à nouveau accessibles ;
+ * - pendant le verrouillage, les touchers et la frappe ne comptent pas comme une activité ;
  * - la session est gardée dans le coffre du téléphone : si Android a fermé l'application
  *   pendant une courte absence, elle est reprise sans mot de passe tant que le délai n'est pas
  *   écoulé (`resumeSession` revérifie l'appareil et le compte).
@@ -26,6 +29,10 @@ export interface Session {
 
 interface SessionContextValue {
   session: Session | null;
+  /** Session ouverte mais verrouillée (inactivité) : l'écran de verrouillage recouvre l'application. */
+  locked: boolean;
+  /** Après la saisie du mot de passe sur l'écran de verrouillage. */
+  unlock(session: Session): void;
   /** Vrai au lancement, pendant la tentative de reprise de la session précédente. */
   restoring: boolean;
   signIn(session: Session): void;
@@ -46,6 +53,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const now = ctx.clock.now;
   const [session, setSession] = useState<Session | null>(null);
   const [restoring, setRestoring] = useState(true);
+  const [locked, setLocked] = useState(false);
+  // Mis à jour tout de suite (pas au prochain rendu) : un toucher juste après le verrouillage ne doit pas compter.
+  const lockedRef = useRef(false);
+  const setLockedNow = useCallback((value: boolean) => {
+    lockedRef.current = value;
+    setLocked(value);
+  }, []);
   const [lockDelay, setLockDelayState] = useState<LockDelay>(parseLockDelay(null));
   const lastActivity = useRef(now());
   // Lu par les écouteurs (AppState, minuterie) sans les réinstaller à chaque changement.
@@ -61,20 +75,35 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(
     (next: Session) => {
       lastActivity.current = now();
+      setLockedNow(false);
       setSession(next);
       persist(next.user.id);
     },
-    [now, persist],
+    [now, persist, setLockedNow],
   );
 
   const signOut = useCallback(() => {
+    setLockedNow(false);
     setSession(null);
     deleteSecure(KEYS.session).catch(() => undefined);
-  }, []);
+  }, [setLockedNow]);
+
+  // Même téléphone, même utilisateur : on garde la session (et les écrans ouverts), mise à jour.
+  const unlock = useCallback(
+    (next: Session) => {
+      if (sessionRef.current && sessionRef.current.user.id !== next.user.id) return signIn(next);
+      lastActivity.current = now();
+      setLockedNow(false);
+      setSession((s) => (s ? { ...s, ...next } : next));
+      persist(next.user.id);
+    },
+    [now, persist, setLockedNow, signIn],
+  );
 
   const updateUser = useCallback((user: User) => setSession((s) => (s ? { ...s, user, mustChangePassword: user.mustChangePassword } : s)), []);
 
   const markActivity = useCallback(() => {
+    if (lockedRef.current) return;
     lastActivity.current = now();
   }, [now]);
 
@@ -85,14 +114,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     writeSecure(KEYS.lockDelay, String(minutes)).catch(() => undefined);
   }, []);
 
-  /** Ferme la session si le délai est écoulé ; renvoie vrai si elle a été fermée. */
+  /** Verrouille la session si le délai est écoulé ; renvoie vrai si elle vient d'être verrouillée. */
   const lockIfIdle = useCallback(() => {
-    if (sessionRef.current && isLocked(lastActivity.current, now(), delayRef.current)) {
-      signOut();
+    if (sessionRef.current && !lockedRef.current && isLocked(lastActivity.current, now(), delayRef.current)) {
+      setLockedNow(true);
       return true;
     }
     return false;
-  }, [now, signOut]);
+  }, [now, setLockedNow]);
 
   // Lancement : délai choisi, puis reprise de la session précédente si elle est encore valable.
   useEffect(() => {
@@ -145,8 +174,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [session, lockIfIdle]);
 
   const value = useMemo(
-    () => ({ session, restoring, signIn, updateUser, signOut, markActivity, lockDelay, setLockDelay }),
-    [session, restoring, signIn, updateUser, signOut, markActivity, lockDelay, setLockDelay],
+    () => ({ session, locked, unlock, restoring, signIn, updateUser, signOut, markActivity, lockDelay, setLockDelay }),
+    [session, locked, unlock, restoring, signIn, updateUser, signOut, markActivity, lockDelay, setLockDelay],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

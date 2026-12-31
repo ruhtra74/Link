@@ -1,15 +1,16 @@
 /**
- * Historique des ventes : filtres de période et de statut, ventes regroupées par jour (total du
- * jour), « Voir plus » pour les ventes plus anciennes. Un toucher ouvre le détail.
+ * Historique des ventes : filtres de période et de statut, nombre de ventes et total de la
+ * période, ventes regroupées par jour (totaux exacts du jour), pages de 10 ventes avec
+ * « Précédente / Suivante ». Un toucher ouvre le détail.
  */
 import type { Sale } from '@link/core';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import { useCustomers, usePaymentMethods } from '../../data/catalog';
 import { useOpenFiscalYear } from '../../data/queries';
-import { useSalesHistory } from '../../data/sales';
+import { HISTORY_PAGE_SIZE, useDayTotals, useSalesCount, useSalesPage } from '../../data/sales';
 import { correctionCount, dayKey, groupByDay, historyFilter, saleSummary, type HistoryPeriod, type HistoryStatus } from '../../features/sale/history';
 import { fill, texts } from '../../i18n';
 import { formatDate, formatFCFA, formatTime } from '../../lib/format';
@@ -25,15 +26,19 @@ import { ErrorState, ListSkeleton } from '../../ui/loading';
 import { Page } from '../../ui/Page';
 
 const h = texts.history;
+const countLabel = (count: number) => fill(count > 1 ? h.saleCountPlural : h.saleCount, { count });
 
 export default function Ventes() {
   const ctx = useCore();
   const openYear = useOpenFiscalYear();
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const [period, setPeriod] = useState<HistoryPeriod>('MONTH');
   const [status, setStatus] = useState<HistoryStatus>('ALL');
+  const [page, setPage] = useState(0);
   const openYearId = openYear.data?.id ?? null;
   const filter = useMemo(() => historyFilter(ctx.clock, period, status, openYearId), [ctx.clock, period, status, openYearId]);
-  const history = useSalesHistory(filter);
+  const sales = useSalesPage(filter, page);
+  const count = useSalesCount(filter);
   const methods = usePaymentMethods(true);
   const customers = useCustomers('');
 
@@ -44,7 +49,23 @@ export default function Ventes() {
     }),
     [methods.data, customers.data],
   );
-  const days = useMemo(() => groupByDay(history.data?.pages.flat() ?? []), [history.data]);
+  const days = useMemo(() => groupByDay(sales.data ?? []), [sales.data]);
+  const dayTotals = useDayTotals(filter, useMemo(() => days.map((d) => d.key), [days]));
+  const pageCount = Math.max(1, Math.ceil((count.data?.count ?? 0) / HISTORY_PAGE_SIZE));
+
+  // Moins de pages qu'avant (vente annulée avec le filtre « Valides »…) : rester sur une page qui existe.
+  useEffect(() => {
+    if (count.data && page > pageCount - 1) setPage(pageCount - 1);
+  }, [count.data, page, pageCount]);
+
+  const changeFilter = (apply: () => void) => {
+    apply();
+    setPage(0);
+  };
+  const goTo = (next: number) => {
+    setPage(next);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
 
   const periods: { value: HistoryPeriod; label: string }[] = [
     { value: 'TODAY', label: h.periodToday },
@@ -55,15 +76,15 @@ export default function Ventes() {
   ];
 
   return (
-    <Page title={h.title} onBack={() => router.back()}>
+    <Page title={h.title} onBack={() => router.back()} scrollRef={scrollRef}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.chipsScroll}>
         {periods.map((p) => (
-          <Chip key={p.value} label={p.label} selected={period === p.value} onPress={() => setPeriod(p.value)} />
+          <Chip key={p.value} label={p.label} selected={period === p.value} onPress={() => changeFilter(() => setPeriod(p.value))} />
         ))}
       </ScrollView>
       <SegmentedControl<HistoryStatus>
         value={status}
-        onChange={setStatus}
+        onChange={(v) => changeFilter(() => setStatus(v))}
         options={[
           { value: 'ALL', label: h.statusAll },
           { value: 'ACTIVE', label: h.statusActive },
@@ -71,51 +92,66 @@ export default function Ventes() {
         ]}
       />
 
-      {history.isPending ? (
+      {sales.isPending ? (
         <ListSkeleton rows={5} />
-      ) : history.isError ? (
-        <ErrorState error={history.error} onRetry={() => void history.refetch()} />
+      ) : sales.isError ? (
+        <ErrorState error={sales.error} onRetry={() => void sales.refetch()} />
       ) : days.length === 0 ? (
         <EmptyState icon="receipt-long" title={h.empty} detail={status === 'CANCELLED' ? h.emptyCancelled : h.emptyDetail} />
       ) : (
-        <View style={{ gap: SPACE.lg, opacity: history.isPlaceholderData ? 0.6 : 1 }}>
-          {days.map((day) => (
-            <View key={day.key} style={{ gap: SPACE.xs }}>
-              <View style={styles.dayHeader}>
-                <AppText variant="titleMd" accessibilityRole="header">
-                  {dayLabel(day.key, day.firstAt)}
-                </AppText>
-                <AppText variant="bodySm" color="onSurfaceVariant">
-                  {fill(day.sales.length > 1 ? h.saleCountPlural : h.saleCount, { count: day.sales.length })} · {formatFCFA(day.total)}
-                </AppText>
-              </View>
-              <Card style={{ paddingVertical: SPACE.xs, paddingHorizontal: 0 }}>
-                {day.sales.map((sale, i) => (
-                  <SaleRow
-                    key={sale.id}
-                    sale={sale}
-                    first={i === 0}
-                    detail={[sale.customerId ? names.customer.get(sale.customerId) : h.anonymous, sale.paymentMethodId ? names.method.get(sale.paymentMethodId) : h.noPayment]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  />
-                ))}
-              </Card>
+        <View style={{ gap: SPACE.lg, opacity: sales.isPlaceholderData ? 0.6 : 1 }}>
+          {count.data ? (
+            <View style={styles.dayHeader}>
+              <AppText variant="bodyMd" color="onSurfaceVariant">
+                {countLabel(count.data.count)}
+              </AppText>
+              <AppText variant="titleMd">{formatFCFA(count.data.totalAmount)}</AppText>
             </View>
-          ))}
-          {history.hasNextPage ? (
-            <Button
-              label={h.loadMore}
-              icon="expand-more"
-              variant="outline"
-              onPress={() => void history.fetchNextPage()}
-              loading={history.isFetchingNextPage}
-              style={{ alignSelf: 'center' }}
-            />
           ) : null}
+          {days.map((day) => {
+            const full = dayTotals.data?.get(day.key);
+            return (
+              <View key={day.key} style={{ gap: SPACE.xs }}>
+                <View style={styles.dayHeader}>
+                  <AppText variant="titleMd" accessibilityRole="header">
+                    {dayLabel(day.key, day.firstAt)}
+                  </AppText>
+                  <AppText variant="bodySm" color="onSurfaceVariant">
+                    {countLabel(full?.count ?? day.sales.length)} · {formatFCFA(full?.totalAmount ?? day.total)}
+                  </AppText>
+                </View>
+                <Card style={{ paddingVertical: SPACE.xs, paddingHorizontal: 0 }}>
+                  {day.sales.map((sale, i) => (
+                    <SaleRow
+                      key={sale.id}
+                      sale={sale}
+                      first={i === 0}
+                      detail={[sale.customerId ? names.customer.get(sale.customerId) : h.anonymous, sale.paymentMethodId ? names.method.get(sale.paymentMethodId) : h.noPayment]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    />
+                  ))}
+                </Card>
+              </View>
+            );
+          })}
+          {pageCount > 1 ? <Pager page={page} pageCount={pageCount} onChange={goTo} /> : null}
         </View>
       )}
     </Page>
+  );
+}
+
+/** « Précédente · Page 2 sur 7 · Suivante ». */
+function Pager({ page, pageCount, onChange }: { page: number; pageCount: number; onChange: (page: number) => void }) {
+  return (
+    <View style={styles.pager}>
+      <Button label={h.previous} icon="chevron-left" variant="outline" size="sm" onPress={() => onChange(page - 1)} disabled={page === 0} />
+      <AppText variant="labelLg" color="onSurfaceVariant" accessibilityLiveRegion="polite">
+        {fill(h.page, { page: page + 1, pages: pageCount })}
+      </AppText>
+      <Button label={h.next} icon="chevron-right" variant="outline" size="sm" onPress={() => onChange(page + 1)} disabled={page >= pageCount - 1} />
+    </View>
   );
 }
 
@@ -171,4 +207,5 @@ const styles = StyleSheet.create({
   dayHeader: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: SPACE.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, paddingVertical: SPACE.sm, paddingHorizontal: SPACE.md },
   time: { width: 44 },
+  pager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.sm },
 });

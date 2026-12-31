@@ -3,8 +3,8 @@
  * pied de page fixe facultatif pour le bouton principal. Le tout remonte au-dessus du clavier
  * (Android est en bord à bord : la fenêtre ne se redimensionne plus d'elle-même).
  */
-import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import type { ReactNode, RefObject } from 'react';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useColors } from '../theme/ThemeProvider';
@@ -23,9 +23,11 @@ export interface PageProps {
   children: ReactNode;
   /** Zone fixe en bas de page (bouton principal), toujours visible au-dessus du clavier. */
   footer?: ReactNode;
+  /** Accès au défilement (revenir en haut après un changement de page…). */
+  scrollRef?: RefObject<ScrollViewInstance | null>;
 }
 
-export function Page({ title, onBack, backIcon = 'arrow-back', right, children, footer }: PageProps) {
+export function Page({ title, onBack, backIcon = 'arrow-back', right, children, footer, scrollRef }: PageProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   return (
@@ -50,7 +52,7 @@ export function Page({ title, onBack, backIcon = 'arrow-back', right, children, 
         </AppText>
         {right}
       </View>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>
       {footer ? (

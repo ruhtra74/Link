@@ -19,6 +19,7 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useCompany } from '../data/queries';
+import { LockScreen } from '../features/account/LockScreen';
 import { CoreProvider } from '../providers/CoreProvider';
 import { SessionProvider, useSession } from '../providers/SessionProvider';
 import { ThemeProvider, useTheme } from '../theme/ThemeProvider';
@@ -73,6 +74,8 @@ function Navigation() {
       <View style={{ flex: 1 }} onTouchStart={markActivity}>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background } }} />
       </View>
+      {/* Verrouillage pour inactivité : par-dessus tout, les écrans restent ouverts derrière. */}
+      <LockScreen />
       <DialogHost />
     </>
   );

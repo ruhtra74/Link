@@ -16,6 +16,9 @@ import { AppHeader } from '../../../ui/AppHeader';
 import { Icon, type IconName } from '../../../ui/Icon';
 import { showComingSoon } from '../../../ui/layout';
 
+/** Pastille de l'onglet actif, autour de l'icône. */
+const PILL = { width: 60, height: 32, borderRadius: RADIUS.full, alignItems: 'center', justifyContent: 'center' } as const;
+
 export default function TabsLayout() {
   const { theme } = useTheme();
   const c = theme.colors;
@@ -27,7 +30,7 @@ export default function TabsLayout() {
   const tabIcon =
     (name: IconName) =>
     ({ focused }: { focused: boolean }) => (
-      <View style={{ paddingHorizontal: 18, paddingVertical: 4, borderRadius: RADIUS.full, backgroundColor: focused ? c.actionContainer : 'transparent' }}>
+      <View style={[PILL, { backgroundColor: focused ? c.actionContainer : 'transparent' }]}>
         <Icon name={name} size={24} rawColor={focused ? c.onActionContainer : c.onSurfaceVariant} />
       </View>
     );
@@ -59,6 +62,9 @@ export default function TabsLayout() {
           paddingBottom: insets.bottom + 8,
         },
         tabBarLabelStyle: { fontFamily: FONT.semibold, fontSize: 12, marginTop: 2 },
+        // La barre place l'icône dans une boîte de 24 × 24 : on l'agrandit à la taille de la pastille,
+        // sinon la pastille (plus large) écrase l'icône, qui disparaît.
+        tabBarIconStyle: { width: PILL.width, height: PILL.height },
         sceneStyle: { backgroundColor: c.background },
         // Transition légère entre onglets : l'écran situé à droite apparaît (ou disparaît) en fondu avec un
         // petit glissement de 12 px, PAR-DESSUS l'autre qui reste opaque. Un seul écran est translucide à la

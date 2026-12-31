@@ -83,11 +83,13 @@ export { computeSale, MAX_QUANTITY, type ComputedLine, type ComputedSale, type I
 export {
   cancelSale,
   correctSale,
+  countSales,
   createSale,
   finalizeSaleOnBoss,
   getSale,
   listSales,
   type SaleCorrectionInput,
+  type SaleCount,
   type SaleFilter,
   type SaleInput,
   type SaleLineInput,

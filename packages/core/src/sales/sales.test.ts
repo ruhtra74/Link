@@ -8,7 +8,7 @@ import type { Actor } from '../context';
 import { closeAndOpenFiscalYear, openFiscalYear } from '../fiscal-years/fiscal-years';
 import { createTestContext, type TestContext } from '../testing/context';
 import { addEmployee, bootstrapCompany, pairDevice } from '../testing/fixtures';
-import { cancelSale, correctSale, createSale, finalizeSaleOnBoss, getSale, listSales } from './sales';
+import { cancelSale, correctSale, countSales, createSale, finalizeSaleOnBoss, getSale, listSales } from './sales';
 
 let ctx: TestContext; // téléphone du boss
 let boss: Actor;
@@ -327,5 +327,14 @@ describe('historique', () => {
     expect(await names({ pendingOnly: true })).toEqual(['Shampoing']);
     expect(await names({ from: '2026-01-05T00:00:00.000Z', to: '2026-01-06T00:00:00.000Z' })).toEqual(['Shampoing', 'Coupe homme']);
     expect(await names({ limit: 1, offset: 1 })).toEqual(['Shampoing']);
+  });
+
+  it('compte les ventes du filtre ; le total ignore les ventes annulées', async () => {
+    const all = await listSales(ctx, boss);
+    const active = all.filter((s) => s.status === 'ACTIVE').reduce((sum, s) => sum + s.totalAmount, 0);
+    expect(await countSales(ctx, boss)).toEqual({ count: 3, totalAmount: active });
+    expect(await countSales(ctx, boss, { status: 'CANCELLED' })).toEqual({ count: 1, totalAmount: 0 });
+    expect((await countSales(ctx, paul)).count).toBe(2);
+    expect((await countSales(ctx, boss, { from: '2026-01-06T00:00:00.000Z', limit: 1 })).count).toBe(1);
   });
 });

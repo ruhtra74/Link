@@ -9,17 +9,18 @@
  * Avec `?id=` : correction d'une vente enregistrée. Le récapitulatif s'ouvre pré-rempli ; seuls
  * les champs modifiés sont envoyés, avec un motif obligatoire si les articles ou le montant changent.
  */
-import { correctSale, createSale, type Customer, type Item, type ItemType, type Sale } from '@link/core';
+import { correctSale, createSale, type Customer, type ItemType, type Sale } from '@link/core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useReducer, useState } from 'react';
 import { BackHandler, View } from 'react-native';
 
-import { useCustomer, useItems, usePaymentMethods } from '../../data/catalog';
+import { useCustomer, usePaymentMethods } from '../../data/catalog';
 import { useOpenFiscalYear } from '../../data/queries';
 import { refreshSales, useSale } from '../../data/sales';
-import { cartFromSale, cartReducer, cartTotals, emptyCart, quantityOf, toCorrectionInput, toSaleInput } from '../../features/sale/cart';
-import { CartLineRow, CustomerPicker, ItemTile, PaymentPicker } from '../../features/sale/components';
+import { CatalogBrowser } from '../../features/sale/CatalogBrowser';
+import { cartFromSale, cartReducer, cartTotals, emptyCart, toCorrectionInput, toSaleInput } from '../../features/sale/cart';
+import { CartLineRow, CustomerPicker, PaymentPicker } from '../../features/sale/components';
 import { fill, texts } from '../../i18n';
 import { toDisplayError } from '../../lib/errors';
 import { formatFCFA } from '../../lib/format';
@@ -30,12 +31,10 @@ import { AmountField } from '../../ui/AmountField';
 import { AppText } from '../../ui/AppText';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
-import { SegmentedControl, type SegmentOption } from '../../ui/controls';
 import { confirm, showToast } from '../../ui/dialog';
-import { EmptyState, SectionHeader, showComingSoon, SwitchRow } from '../../ui/layout';
-import { ErrorState, ListSkeleton, LoadingScreen, QueryState } from '../../ui/loading';
+import { EmptyState, SectionHeader, SwitchRow } from '../../ui/layout';
+import { ErrorState, LoadingScreen } from '../../ui/loading';
 import { FormError, Page } from '../../ui/Page';
-import { SearchField } from '../../ui/SearchField';
 import { TextField } from '../../ui/TextField';
 
 const t = texts.sale;
@@ -87,8 +86,6 @@ function SaleEntry({ startType, original, initialCustomer = null }: { startType:
   const queryClient = useQueryClient();
   const [cart, dispatch] = useReducer(cartReducer, original, (o) => (o ? cartFromSale(o) : emptyCart));
   const [step, setStep] = useState<'catalog' | 'checkout'>(original ? 'checkout' : 'catalog');
-  const [type, setType] = useState<ItemType>(startType);
-  const [search, setSearch] = useState('');
   const [paymentMethodId, setPaymentMethodId] = useState<string | null>(original?.paymentMethodId ?? null);
   const [customer, setCustomer] = useState<Customer | null>(initialCustomer);
   const [note, setNote] = useState(original?.note ?? '');
@@ -97,7 +94,6 @@ function SaleEntry({ startType, original, initialCustomer = null }: { startType:
   const [reasonError, setReasonError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const items = useItems({ type, search: search.trim() || undefined });
   // En correction, le mode d'origine reste proposé même s'il a été archivé depuis.
   const allMethods = usePaymentMethods(!!original);
   const methods = (allMethods.data ?? []).filter((m) => m.isActive || m.id === original?.paymentMethodId);
@@ -124,6 +120,15 @@ function SaleEntry({ startType, original, initialCustomer = null }: { startType:
       if (!ok) return;
     }
     router.back();
+  };
+
+  // Passage au mode rafale : la saisie en cours est abandonnée (après confirmation).
+  const openBurst = async () => {
+    if (cart.lines.length > 0) {
+      const ok = await confirm({ title: t.discardTitle, message: t.discardDetail, confirmLabel: t.discard, cancelLabel: t.keep, destructive: true, icon: 'remove-shopping-cart' });
+      if (!ok) return;
+    }
+    router.replace('/rafales');
   };
 
   // Bouton retour d'Android. Nouvelle vente : du récapitulatif, revenir au catalogue ; du catalogue,
@@ -162,10 +167,6 @@ function SaleEntry({ startType, original, initialCustomer = null }: { startType:
   };
 
   const countLabel = fill(totals.count > 1 ? t.itemCountPlural : t.itemCount, { count: totals.count });
-  const typeOptions: SegmentOption<ItemType>[] = [
-    { value: 'PRODUCT', label: withCount(t.products, cart.lines.filter((l) => l.type === 'PRODUCT').length), icon: 'inventory-2' },
-    { value: 'SERVICE', label: withCount(t.services, cart.lines.filter((l) => l.type === 'SERVICE').length), icon: 'content-cut' },
-  ];
 
   if (step === 'catalog') {
     return (
@@ -173,7 +174,7 @@ function SaleEntry({ startType, original, initialCustomer = null }: { startType:
         title={title}
         onBack={back}
         backIcon={original ? 'arrow-back' : 'close'}
-        right={original ? undefined : <Button label={t.burst} icon="bolt" variant="text" size="sm" onPress={showComingSoon} />}
+        right={original ? undefined : <Button label={t.burst} icon="bolt" variant="text" size="sm" onPress={() => void openBurst()} />}
         footer={
           cart.lines.length === 0 ? (
             <AppText variant="bodyMd" color="onSurfaceVariant" align="center" style={{ paddingVertical: SPACE.sm }}>
@@ -184,33 +185,7 @@ function SaleEntry({ startType, original, initialCustomer = null }: { startType:
           )
         }
       >
-        <SegmentedControl<ItemType> value={type} onChange={(v) => (setType(v), setSearch(''))} options={typeOptions} />
-        <SearchField value={search} onChangeText={setSearch} placeholder={type === 'PRODUCT' ? t.searchProducts : t.searchServices} />
-        <QueryState query={items} loading={<ListSkeleton />}>
-          {(list) =>
-            list.length === 0 ? (
-              search.trim() ? (
-                <EmptyState icon="search-off" title={texts.catalog.noResult} detail={texts.catalog.noResultDetail} />
-              ) : (
-                <EmptyState
-                  icon={type === 'PRODUCT' ? 'inventory-2' : 'home-repair-service'}
-                  title={type === 'PRODUCT' ? t.emptyProducts : t.emptyServices}
-                  detail={t.emptyCatalogDetail}
-                  action={
-                    <Button
-                      label={type === 'PRODUCT' ? t.addProduct : t.addService}
-                      icon="add"
-                      variant="tonal"
-                      onPress={() => router.push({ pathname: '/article', params: { type } })}
-                    />
-                  }
-                />
-              )
-            ) : (
-              <TileGrid items={list} quantity={(id) => quantityOf(cart, id)} onAdd={(item) => dispatch({ type: 'add', item })} />
-            )
-          }
-        </QueryState>
+        <CatalogBrowser initialType={startType} cart={cart} onAdd={(item) => dispatch({ type: 'add', item })} />
       </Page>
     );
   }
@@ -308,25 +283,5 @@ function SaleEntry({ startType, original, initialCustomer = null }: { startType:
         />
       ) : null}
     </Page>
-  );
-}
-
-const withCount = (label: string, n: number) => (n > 0 ? `${label} (${n})` : label);
-
-/** Tuiles sur deux colonnes. */
-function TileGrid({ items, quantity, onAdd }: { items: Item[]; quantity: (id: string) => number; onAdd: (item: Item) => void }) {
-  const rows: Item[][] = [];
-  for (let i = 0; i < items.length; i += 2) rows.push(items.slice(i, i + 2));
-  return (
-    <View style={{ gap: SPACE.sm }}>
-      {rows.map((row) => (
-        <View key={row[0]!.id} style={{ flexDirection: 'row', gap: SPACE.sm }}>
-          {row.map((item) => (
-            <ItemTile key={item.id} item={item} quantity={quantity(item.id)} onPress={() => onAdd(item)} />
-          ))}
-          {row.length === 1 ? <View style={{ flex: 1 }} /> : null}
-        </View>
-      ))}
-    </View>
   );
 }

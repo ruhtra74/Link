@@ -87,8 +87,8 @@ export interface SaleFilter {
   offset?: number;
 }
 
-/** Historique, le plus récent d'abord. Le boss voit toute l'équipe ; un employé, ses seules ventes. */
-export async function listSales(ctx: CoreContext, actor: Actor, filter: SaleFilter = {}): Promise<Sale[]> {
+/** Conditions SQL communes à l'historique et à son décompte. */
+function saleConditions(actor: Actor, filter: SaleFilter): { where: string; params: SqlValue[] } {
   const employeeId = actor.role === 'BOSS' ? (filter.employeeId ?? null) : actor.userId;
   const conditions: string[] = ['s.company_id = ?'];
   const params: SqlValue[] = [actor.companyId];
@@ -104,9 +104,14 @@ export async function listSales(ctx: CoreContext, actor: Actor, filter: SaleFilt
   if (filter.status) add('s.status = ?', filter.status);
   if (filter.pendingOnly) add('s.synced_at IS NULL');
   if (filter.itemId) add('EXISTS (SELECT 1 FROM sale_line l WHERE l.sale_id = s.id AND l.item_id = ?)', filter.itemId);
+  return { where: conditions.join(' AND '), params };
+}
 
+/** Historique, le plus récent d'abord. Le boss voit toute l'équipe ; un employé, ses seules ventes. */
+export async function listSales(ctx: CoreContext, actor: Actor, filter: SaleFilter = {}): Promise<Sale[]> {
+  const { where, params } = saleConditions(actor, filter);
   const { rows } = await ctx.db.execute(
-    `SELECT s.* FROM sale s WHERE ${conditions.join(' AND ')} ORDER BY s.occurred_at DESC, s.id DESC LIMIT ? OFFSET ?`,
+    `SELECT s.* FROM sale s WHERE ${where} ORDER BY s.occurred_at DESC, s.id DESC LIMIT ? OFFSET ?`,
     [...params, filter.limit ?? 50, filter.offset ?? 0],
   );
   if (rows.length === 0) return [];
@@ -119,6 +124,23 @@ export async function listSales(ctx: CoreContext, actor: Actor, filter: SaleFilt
   const linesBySale = new Map<string, Row[]>();
   for (const l of lineRows) linesBySale.set(String(l.sale_id), [...(linesBySale.get(String(l.sale_id)) ?? []), l]);
   return rows.map((r) => forActor(actor, toSale(r, (linesBySale.get(String(r.id)) ?? []).map(toSaleLine))));
+}
+
+export interface SaleCount {
+  /** Nombre de ventes correspondant au filtre (annulées comprises si le filtre les inclut). */
+  count: number;
+  /** Total encaissé des ventes non annulées parmi elles. */
+  totalAmount: number;
+}
+
+/** Décompte de l'historique (mêmes filtres que `listSales`, sans pagination) : pages, totaux. */
+export async function countSales(ctx: CoreContext, actor: Actor, filter: SaleFilter = {}): Promise<SaleCount> {
+  const { where, params } = saleConditions(actor, filter);
+  const { rows } = await ctx.db.execute(
+    `SELECT COUNT(*) AS n, COALESCE(SUM(CASE WHEN s.status = 'ACTIVE' THEN s.total_amount ELSE 0 END), 0) AS total FROM sale s WHERE ${where}`,
+    params,
+  );
+  return { count: Number(rows[0]?.n ?? 0), totalAmount: Number(rows[0]?.total ?? 0) };
 }
 
 // ---------------------------------------------------------------------------

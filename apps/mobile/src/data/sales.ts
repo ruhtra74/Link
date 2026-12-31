@@ -1,9 +1,9 @@
 /**
- * Lectures des ventes : historique paginé (« Voir plus »), détail d'une vente, et
+ * Lectures des ventes : historique par pages (avec décompte et totaux des jours), détail d'une vente, et
  * invalidations après une saisie, une correction ou une annulation.
  */
-import { getSale, listSales, type SaleFilter } from '@link/core';
-import { keepPreviousData, useInfiniteQuery, useQuery, type QueryClient } from '@tanstack/react-query';
+import { countSales, getSale, listSales, resolvePeriod, type SaleFilter } from '@link/core';
+import { keepPreviousData, useQuery, type QueryClient } from '@tanstack/react-query';
 
 import { useCore } from '../providers/CoreProvider';
 import { useSignedIn } from '../providers/SessionProvider';
@@ -11,21 +11,52 @@ import { catalogKeys } from './catalog';
 
 export const salesKeys = {
   all: ['sales'] as const,
-  history: (filter: SaleFilter) => ['sales', 'history', filter] as const,
+  page: (filter: SaleFilter, page: number) => ['sales', 'page', filter, page] as const,
+  count: (filter: SaleFilter) => ['sales', 'count', filter] as const,
+  dayTotals: (filter: SaleFilter, days: string[]) => ['sales', 'day-totals', filter, days] as const,
   detail: (id: string) => ['sales', 'detail', id] as const,
 };
 
-export const HISTORY_PAGE_SIZE = 30;
+export const HISTORY_PAGE_SIZE = 10;
 
-export function useSalesHistory(filter: SaleFilter) {
+/** Une page de l'historique (`page` commence à 0). Pendant le changement de page, la précédente reste affichée. */
+export function useSalesPage(filter: SaleFilter, page: number) {
   const ctx = useCore();
   const { actor } = useSignedIn();
-  return useInfiniteQuery({
-    queryKey: salesKeys.history(filter),
-    queryFn: ({ pageParam }) => listSales(ctx, actor, { ...filter, limit: HISTORY_PAGE_SIZE, offset: pageParam }),
-    initialPageParam: 0,
-    getNextPageParam: (last, pages) => (last.length < HISTORY_PAGE_SIZE ? undefined : pages.length * HISTORY_PAGE_SIZE),
-    // Pendant le changement de filtre, la liste précédente reste affichée.
+  return useQuery({
+    queryKey: salesKeys.page(filter, page),
+    queryFn: () => listSales(ctx, actor, { ...filter, limit: HISTORY_PAGE_SIZE, offset: page * HISTORY_PAGE_SIZE }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Nombre de ventes et total encaissé du filtre (toutes pages). */
+export function useSalesCount(filter: SaleFilter) {
+  const ctx = useCore();
+  const { actor } = useSignedIn();
+  return useQuery({ queryKey: salesKeys.count(filter), queryFn: () => countSales(ctx, actor, filter), placeholderData: keepPreviousData });
+}
+
+/**
+ * Totaux exacts des jours affichés (AAAA-MM-JJ, jour local), même quand un jour est coupé entre
+ * deux pages. Les filtres de période sont alignés sur des jours entiers : on remplace leurs
+ * bornes par celles du jour, en gardant les autres critères.
+ */
+export function useDayTotals(filter: SaleFilter, days: string[]) {
+  const ctx = useCore();
+  const { actor } = useSignedIn();
+  return useQuery({
+    queryKey: salesKeys.dayTotals(filter, days),
+    queryFn: async () => {
+      const entries = await Promise.all(
+        days.map(async (day) => {
+          const p = resolvePeriod(ctx.clock, { from: day, to: day });
+          return [day, await countSales(ctx, actor, { ...filter, from: p.fromUtc, to: p.toUtc })] as const;
+        }),
+      );
+      return new Map(entries);
+    },
+    enabled: days.length > 0,
     placeholderData: keepPreviousData,
   });
 }
